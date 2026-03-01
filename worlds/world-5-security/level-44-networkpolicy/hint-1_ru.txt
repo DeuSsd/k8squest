@@ -1,0 +1,106 @@
+# Подсказка 1: Наблюдение и анализ
+
+Начни с понимания проблемы сетевого подключения:
+
+## Шаг 1: Проверь статус Pod'ов
+
+```bash
+kubectl get pods -n k8squest
+```
+
+Оба Pod'а должны находиться в состоянии Running.
+
+## Шаг 2: Проверь логи backend-Pod'а
+
+```bash
+kubectl logs backend -n k8squest
+```
+
+Увидишь сбои подключения:
+```
+nc: database (5432): Connection refused
+nc: database (5432): Connection timed out
+```
+
+## Шаг 3: Изучи NetworkPolicy
+
+```bash
+kubectl get networkpolicy -n k8squest
+```
+
+Должна быть политика с именем `deny-all`.
+
+```bash
+kubectl describe networkpolicy deny-all -n k8squest
+```
+
+Обрати внимание на вывод:
+```yaml
+Spec:
+  PodSelector:     <none>  # Применяется ко ВСЕМ Pod'ам
+  Allowing ingress traffic: <none>  # Блокирует весь входящий трафик
+  Allowing egress traffic: <none>   # Блокирует весь исходящий трафик
+```
+
+## Понимание проблемы
+
+**Поведение Kubernetes по умолчанию:**
+- Без NetworkPolicy: Весь трафик разрешён (открыто)
+
+**С пустой NetworkPolicy:**
+```yaml
+spec:
+  podSelector: {}  # Все Pod'ы
+  policyTypes:
+  - Ingress
+  - Egress
+  # Нет правил = ЗАПРЕТ ВСЕГО
+```
+
+**Результат:**
+- Backend не может отправлять трафик в базу данных (egress заблокирован)
+- База данных не может принимать трафик (ingress заблокирован)
+- Даже DNS не работает!
+
+## Шаг 4: Проверь Service и DNS
+
+Если имя `database` не разрешается, убедись, что Service существует:
+
+```bash
+kubectl get svc database -n k8squest
+kubectl get endpoints database -n k8squest
+```
+
+Если Service или endpoints отсутствуют, DNS не сможет разрешить короткое имя `database`.
+Создай ClusterIP Service с selector'ом `app: database`, чтобы имя `database` разрешалось.
+
+## Что нужно исправить
+
+Нужны ДВЕ NetworkPolicy:
+
+1. **Ingress для базы данных:** Разрешить входящие подключения от backend
+2. **Egress для backend:** Разрешить исходящие подключения к базе данных (+ DNS)
+
+## Проверка сетевого подключения
+
+```bash
+# Тест от backend к базе данных
+kubectl exec backend -n k8squest -- nc -vz database 5432
+
+# Должен успешно завершиться после исправления
+```
+
+## Быстрое исправление
+
+Можно применить решение инкрементально, не удаляя сломанное состояние:
+
+```bash
+kubectl apply -f solution.yaml
+```
+
+NetworkPolicy'и **аддитивны** — новые разрешающие политики объединятся с существующим deny-all,
+и правила allow будут иметь приоритет для подходящих Pod'ов.
+
+---
+
+**Следующая подсказка** объяснит синтаксис и правила NetworkPolicy.

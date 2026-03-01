@@ -26,3 +26,15 @@ learning_objectives:
   - Configure pods to meet restricted requirements
   - Apply security best practices
   - Debug pod security admission failures
+
+name_ru: "Pod Security Standards: Restricted"
+description_ru: |
+  Твой namespace применяет стандарт безопасности Pod Security "restricted"!
+
+  Pod'ы должны соответствовать строгим требованиям безопасности, но твой Pod нарушает
+  политику restricted, запускаясь от root с включённым повышением привилегий.
+
+  Ошибка: "pods must not set runAsUser to 0"
+
+  Твоя задача: Обновить Pod для соответствия стандарту restricted.
+objective_ru: "Исправь сломанные ресурсы и добейся прохождения валидации"

@@ -1,0 +1,199 @@
+# Подсказка 2: Понимание NetworkPolicy
+
+## Что такое NetworkPolicy?
+
+NetworkPolicy определяет, как Pod'ы могут взаимодействовать друг с другом и внешними endpoint'ами.
+
+**Можно думать об этом как:**
+- Правила файрвола для Pod'ов
+- Управление входящим (ingress) и исходящим (egress) трафиком
+- Использует лейблы Pod'ов для выборки
+
+## Структура NetworkPolicy
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: my-policy
+  namespace: k8squest
+spec:
+  podSelector:           # К каким Pod'ам применяется
+    matchLabels:
+      app: myapp
+  policyTypes:           # Ingress, Egress или оба
+  - Ingress
+  - Egress
+  ingress:               # Правила входящего трафика
+  - from:
+    - podSelector:
+        matchLabels:
+          app: allowed-app
+    ports:
+    - protocol: TCP
+      port: 80
+  egress:                # Правила исходящего трафика
+  - to:
+    - podSelector:
+        matchLabels:
+          app: backend
+    ports:
+    - protocol: TCP
+      port: 5432
+```
+
+## Ключевые концепции
+
+### 1. podSelector (К каким Pod'ам?)
+
+```yaml
+spec:
+  podSelector:
+    matchLabels:
+      app: database  # Применить к Pod'ам с app=database
+```
+
+Пустой selector применяется ко ВСЕМ Pod'ам:
+```yaml
+  podSelector: {}  # Все Pod'ы в namespace
+```
+
+### 2. policyTypes (Направление)
+
+```yaml
+policyTypes:
+- Ingress  # Управлять входящим трафиком
+- Egress   # Управлять исходящим трафиком
+```
+
+### 3. Правила Ingress (входящий трафик)
+
+```yaml
+ingress:
+- from:
+  - podSelector:      # От Pod'ов с этими лейблами
+      matchLabels:
+        app: frontend
+  ports:
+  - protocol: TCP
+    port: 8080        # На этом порту
+```
+
+**Означает:** Разрешить Pod'ам с `app=frontend` подключаться к этому Pod'у на порту 8080.
+
+### 4. Правила Egress (исходящий трафик)
+
+```yaml
+egress:
+- to:
+  - podSelector:      # К Pod'ам с этими лейблами
+      matchLabels:
+        app: database
+  ports:
+  - protocol: TCP
+    port: 5432
+```
+
+**Означает:** Разрешить этому Pod'у подключаться к Pod'ам с `app=database` на порту 5432.
+
+## Текущая проблема
+
+**Текущая политика блокирует всё:**
+```yaml
+spec:
+  podSelector: {}  # Все Pod'ы
+  policyTypes:
+  - Ingress
+  - Egress
+  # Нет правил ingress = блокировать весь входящий
+  # Нет правил egress = блокировать весь исходящий
+```
+
+## Что нужно
+
+### Для Pod'а базы данных (Ingress)
+
+Разрешить backend подключаться:
+```yaml
+spec:
+  podSelector:
+    matchLabels:
+      app: database  # Применяется к базе данных
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: backend  # От Pod'ов backend
+    ports:
+    - protocol: TCP
+      port: 5432  # Порт PostgreSQL
+```
+
+### Для backend-Pod'а (Egress)
+
+Разрешить подключение к базе данных И DNS:
+```yaml
+spec:
+  podSelector:
+    matchLabels:
+      app: backend  # Применяется к backend
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: database  # К Pod'ам базы данных
+    ports:
+    - protocol: TCP
+      port: 5432
+  - to:  # ВАЖНО: Разрешить DNS!
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+    ports:
+    - protocol: UDP
+      port: 53
+```
+
+**Зачем DNS?** Backend должен разрешить hostname "database"!
+
+## Распространённые selectors
+
+### podSelector
+```yaml
+- podSelector:
+    matchLabels:
+      app: myapp
+```
+
+### namespaceSelector
+```yaml
+- namespaceSelector:
+    matchLabels:
+      env: production
+```
+
+### Оба (AND-логика)
+```yaml
+- podSelector:
+    matchLabels:
+      app: db
+  namespaceSelector:
+    matchLabels:
+      env: prod
+```
+
+### IP Block
+```yaml
+- ipBlock:
+    cidr: 10.0.0.0/24
+    except:
+    - 10.0.0.1/32
+```
+
+---
+
+**Следующая подсказка** предоставит полное решение.

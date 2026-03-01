@@ -1,0 +1,9 @@
+Подсказка-наблюдение:
+
+Проверь статус Pod: `kubectl get pod database-app -n k8squest`
+
+Посмотри на колонку RESTARTS. Он перезапускается снова и снова?
+
+Теперь проверь логи: `kubectl logs database-app -n k8squest`
+
+Какую ошибку ты видишь?

@@ -12,6 +12,8 @@ from rich.text import Text
 from rich.align import Align
 from rich import box
 
+from i18n import t
+
 console = Console()
 
 # Retro Gaming ASCII Art
@@ -147,16 +149,16 @@ def show_retro_welcome():
     
     console.print(title_art, style="bold cyan")
     console.print()
-    console.print(Align.center("🎮 KUBERNETES ADVENTURE GAME 🎮"), style="bold yellow")
+    console.print(Align.center(t("retro_welcome_game")), style="bold yellow")
     console.print(Align.center("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"), style="cyan")
     console.print()
-    
+
     # Animated loading
-    with console.status("[bold green]🕹️  LOADING GAME...", spinner="dots"):
+    with console.status(f"[bold green]{t('retro_loading')}", spinner="dots"):
         time.sleep(1.5)
-    
+
     console.print()
-    console.print(Align.center("✨ PRESS START TO BEGIN ✨"), style="bold magenta blink")
+    console.print(Align.center(t("retro_press_start")), style="bold magenta blink")
     console.print()
 
 def show_world_entry(world_num):
@@ -175,7 +177,7 @@ def show_world_entry(world_num):
         if world_key in WORLD_BANNERS:
             console.print(WORLD_BANNERS[world_key], style="bold yellow")
     
-    console.print(Align.center("🚀 GO! GO! GO!"), style="bold green")
+    console.print(Align.center(t("retro_go")), style="bold green")
     time.sleep(1)
 
 def show_level_start(level_num, title, xp, difficulty):
@@ -187,18 +189,18 @@ def show_level_start(level_num, title, xp, difficulty):
     
     # Level info
     info_panel = Panel(
-        f"[bold yellow]LEVEL {level_num}[/bold yellow]\n"
+        f"[bold yellow]{t('retro_level_label', n=level_num)}[/bold yellow]\n"
         f"[cyan]{title}[/cyan]\n\n"
-        f"[green]⭐ XP REWARD: {xp}[/green]\n"
-        f"[magenta]⚡ DIFFICULTY: {difficulty.upper()}[/magenta]",
+        f"[green]{t('retro_xp_reward', xp=xp)}[/green]\n"
+        f"[magenta]{t('retro_difficulty', diff=difficulty.upper())}[/magenta]",
         border_style="yellow",
         box=box.DOUBLE,
-        title="[bold red]🎯 MISSION BRIEFING[/bold red]"
+        title=f"[bold red]{t('retro_mission_briefing')}[/bold red]"
     )
-    
+
     console.print(Align.center(info_panel))
     console.print()
-    console.print(Align.center("⌨️  Press any key to start..."), style="dim")
+    console.print(Align.center(t("retro_press_any_key")), style="dim")
 
 def show_victory(xp_earned, total_xp):
     """Victory screen with celebration"""
@@ -210,19 +212,19 @@ def show_victory(xp_earned, total_xp):
         os.system('clear' if os.name != 'nt' else 'cls')
         console.print(VICTORY_SCREEN, style="bold green")
         console.print()
-        console.print(Align.center("🎊 MISSION COMPLETE! 🎊"), style="bold yellow")
+        console.print(Align.center(t("retro_mission_complete")), style="bold yellow")
         console.print()
         console.print(Align.center(f"{coin} +{xp_earned} XP {coin}"), style="bold yellow")
         time.sleep(0.4)
-    
+
     # Final victory screen (no more animation)
     os.system('clear' if os.name != 'nt' else 'cls')
     console.print(VICTORY_SCREEN, style="bold green")
     console.print()
-    console.print(Align.center("🎊 MISSION COMPLETE! 🎊"), style="bold yellow")
+    console.print(Align.center(t("retro_mission_complete")), style="bold yellow")
     console.print()
-    console.print(Align.center(f"⭐ +{xp_earned} XP ⭐"), style="bold yellow")
-    console.print(Align.center(f"💎 TOTAL XP: {total_xp} 💎"), style="bold cyan")
+    console.print(Align.center(t("retro_xp_plus", xp=xp_earned)), style="bold yellow")
+    console.print(Align.center(t("retro_total_xp", xp=total_xp)), style="bold cyan")
     console.print()
 
 def show_game_complete():
@@ -231,10 +233,10 @@ def show_game_complete():
     
     console.print(VICTORY_SCREEN, style="bold yellow")
     console.print()
-    console.print(Align.center("🏆🏆🏆 KUBERNETES MASTER! 🏆🏆🏆"), style="bold yellow")
+    console.print(Align.center(t("retro_kubernetes_master")), style="bold yellow")
     console.print()
-    console.print(Align.center("YOU'VE CONQUERED ALL 50 LEVELS!"), style="bold green")
-    console.print(Align.center("⎈⎈⎈ PERFECT! ⎈⎈⎈"), style="bold cyan")
+    console.print(Align.center(t("retro_conquered_all")), style="bold green")
+    console.print(Align.center(t("retro_perfect")), style="bold cyan")
     console.print()
     
     # Fireworks
@@ -246,7 +248,7 @@ def show_game_complete():
 def show_hp_bar(current_hp, max_hp=3):
     """Show health/lives bar like classic games"""
     hearts = "❤️" * current_hp + "🖤" * (max_hp - current_hp)
-    return f"[bold red]LIVES: {hearts}[/bold red]"
+    return f"[bold red]{t('retro_lives')} {hearts}[/bold red]"
 
 def show_xp_bar(current_xp, max_xp=10200):
     """Show XP progress bar"""
@@ -258,31 +260,31 @@ def show_xp_bar(current_xp, max_xp=10200):
 def show_command_menu():
     """Show retro-style command menu"""
     menu = Panel(
-        "[bold cyan]🎮 GAME COMMANDS 🎮[/bold cyan]\n\n"
-        "[yellow]check[/yellow]     - 👁️  Monitor resources\n"
-        "[yellow]guide[/yellow]     - 📖 Step-by-step solution\n"
-        "[yellow]hints[/yellow]     - 💡 Progressive hints\n"
-        "[yellow]solution[/yellow]  - 📄 View solution.yaml\n"
-        "[yellow]validate[/yellow]  - ✅ Test your fix\n"
-        "[yellow]skip[/yellow]      - ⏭️  Skip level\n"
-        "[yellow]quit[/yellow]      - 🚪 Save & exit",
+        f"[bold cyan]{t('retro_game_commands')}[/bold cyan]\n\n"
+        f"{t('retro_cmd_check')}\n"
+        f"{t('retro_cmd_guide')}\n"
+        f"{t('retro_cmd_hints')}\n"
+        f"{t('retro_cmd_solution')}\n"
+        f"{t('retro_cmd_validate')}\n"
+        f"{t('retro_cmd_skip')}\n"
+        f"{t('retro_cmd_quit')}",
         border_style="cyan",
         box=box.HEAVY,
-        title="[bold red]⚔️ ACTIONS[/bold red]"
+        title=f"[bold red]{t('retro_actions_title')}[/bold red]"
     )
     return menu
 
 def show_power_up_notification(power_up_type):
     """Show power-up collection notification"""
     power_ups = {
-        "hint": ("💡", "HINT UNLOCKED!"),
-        "guide": ("📖", "GUIDE ACTIVATED!"),
-        "solution": ("📄", "SOLUTION REVEALED!"),
-        "skip": ("⏭️", "LEVEL SKIP!"),
-        "complete": ("⭐", "LEVEL CLEARED!")
+        "hint": ("💡", t("retro_powerup_hint")),
+        "guide": ("📖", t("retro_powerup_guide")),
+        "solution": ("📄", t("retro_powerup_solution")),
+        "skip": ("⏭️", t("retro_powerup_skip")),
+        "complete": ("⭐", t("retro_powerup_complete")),
     }
-    
-    icon, text = power_ups.get(power_up_type, ("✨", "POWER UP!"))
+
+    icon, text = power_ups.get(power_up_type, ("✨", t("retro_powerup_default")))
     
     console.print()
     console.print(Panel(
@@ -310,12 +312,12 @@ def show_error_screen(error_message):
     """Show error in retro style"""
     console.print()
     console.print(Panel(
-        f"[bold red]❌ ERROR! ❌[/bold red]\n\n"
+        f"[bold red]{t('retro_error_title_text')}[/bold red]\n\n"
         f"[yellow]{error_message}[/yellow]\n\n"
-        f"[dim]Press any key to continue...[/dim]",
+        f"[dim]{t('retro_error_continue')}[/dim]",
         border_style="red",
         box=box.HEAVY,
-        title="[bold red]⚠️  SYSTEM ALERT[/bold red]"
+        title=f"[bold red]{t('retro_error_system_alert')}[/bold red]"
     ))
     console.print()
 
@@ -324,9 +326,9 @@ def show_retro_header(level_name, xp, total_xp):
     header = (
         f"[bold cyan]═══════════════════════════════════════════════════════════[/bold cyan]\n"
         f"[bold yellow]🎮 K8SQUEST[/bold yellow]  │  "
-        f"[cyan]Level: {level_name}[/cyan]  │  "
+        f"[cyan]{t('retro_header_level')} {level_name}[/cyan]  │  "
         f"[green]XP: {total_xp}[/green]  │  "
-        f"[yellow]⭐ Reward: +{xp}[/yellow]\n"
+        f"[yellow]⭐ {t('retro_header_reward')} +{xp}[/yellow]\n"
         f"[bold cyan]═══════════════════════════════════════════════════════════[/bold cyan]"
     )
     return header
@@ -338,10 +340,10 @@ def show_8bit_separator(char="═", length=60, style="cyan"):
 def celebrate_milestone(milestone_type):
     """Celebrate achievements with retro animations"""
     celebrations = {
-        "world_complete": ("🌍 WORLD CLEARED!", "bold green"),
-        "halfway": ("🔥 HALFWAY THERE!", "bold yellow"),
-        "final_boss": ("👾 FINAL BOSS UNLOCKED!", "bold red"),
-        "master": ("🏆 KUBERNETES MASTER!", "bold yellow")
+        "world_complete": (t("retro_milestone_world"), "bold green"),
+        "halfway": (t("retro_milestone_halfway"), "bold yellow"),
+        "final_boss": (t("retro_milestone_final"), "bold red"),
+        "master": (t("retro_milestone_master"), "bold yellow"),
     }
     
     message, style = celebrations.get(milestone_type, ("🎉 ACHIEVEMENT!", "bold cyan"))
@@ -357,9 +359,9 @@ def check_konami_code(input_sequence):
     """Check if player entered Konami code"""
     if input_sequence == KONAMI_CODE:
         console.print()
-        console.print("🎮 KONAMI CODE ACTIVATED! 🎮", style="bold yellow blink")
-        console.print("⭐ +1000 BONUS XP! ⭐", style="bold green")
-        console.print("💫 ALL HINTS UNLOCKED! 💫", style="bold cyan")
+        console.print(t("retro_konami_activated"), style="bold yellow blink")
+        console.print(t("retro_konami_xp"), style="bold green")
+        console.print(t("retro_konami_hints"), style="bold cyan")
         console.print()
         return True
     return False

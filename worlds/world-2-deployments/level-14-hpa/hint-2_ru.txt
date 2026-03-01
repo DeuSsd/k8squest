@@ -1,0 +1,10 @@
+Подсказка-направление:
+
+Ошибка скорее всего гласит: "unable to get metrics for resource cpu" или "the server could not find the requested resource (get services http:heapster:)"
+
+Это означает, что Kubernetes не может получить метрики CPU/памяти, потому что **metrics-server не установлен**!
+
+Проверьте, существует ли metrics-server:
+`kubectl get deployment metrics-server -n kube-system`
+
+Если вы получаете "NotFound" — вот в чём проблема. HPA требует metrics-server для работы.

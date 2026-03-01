@@ -1,0 +1,27 @@
+Подсказка к решению:
+
+Исправьте стратегию rollout, чтобы обеспечить нулевой простой.
+
+Шаги:
+1. Отредактируйте Deployment:
+   `kubectl edit deployment critical-api -n k8squest`
+
+2. Найдите раздел `strategy` и измените:
+
+```yaml
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1     # Только 1 Pod недоступен за раз
+      maxSurge: 1           # Разрешить 1 дополнительный Pod во время rollout
+```
+
+Это гарантирует:
+- При 3 репликах всегда запущены минимум 2 Pod (3 - 1 = 2)
+- Можно создать до 4 Pod во время rollout (3 + 1 = 4)
+- Нулевой простой гарантирован!
+
+3. Сохраните и проверьте:
+   `kubectl get deployment critical-api -n k8squest -o yaml | grep -A 5 strategy`
+
+Теперь попробуйте выполнить rollout — он должен быть плавным, без простоев!

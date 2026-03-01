@@ -1,0 +1,55 @@
+ПОДСКАЗКА 2: Понимаем ключи ConfigMap
+
+Проблема в отсутствующем ключе в данных ConfigMap!
+
+Как работают ключи ConfigMap:
+
+Структура ConfigMap:
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  key1: "value1"  # Это ключи
+  key2: "value2"
+```
+
+Pod обращается к ключам:
+```yaml
+env:
+- name: MY_VAR
+  valueFrom:
+    configMapKeyRef:
+      name: app-config
+      key: key1  # Должен существовать в ConfigMap!
+```
+
+Текущая ситуация:
+
+Текущий ConfigMap:
+```yaml
+data:
+  app_name: "MyApp"
+  app_version: "1.0.0"
+  # Отсутствует: database_host
+```
+
+Pod пытается использовать:
+```yaml
+- name: DATABASE_HOST
+  valueFrom:
+    configMapKeyRef:
+      key: database_host  # Не существует!
+```
+
+Результат: Pod не может запуститься — требуемая переменная окружения не определена
+
+Решение:
+Добавь недостающий ключ в ConfigMap:
+```yaml
+data:
+  app_name: "MyApp"
+  app_version: "1.0.0"
+  database_host: "postgres.k8squest.svc.cluster.local"  # Добавь это!
+```

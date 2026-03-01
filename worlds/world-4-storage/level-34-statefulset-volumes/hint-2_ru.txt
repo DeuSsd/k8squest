@@ -1,0 +1,38 @@
+ПОДСКАЗКА 2: Понимаем хранилище в StatefulSet
+
+Проблема в использовании статического PVC вместо volumeClaimTemplates!
+
+Паттерны хранилища в StatefulSet:
+
+Неверно: общий PVC (текущий вариант)
+```yaml
+spec:
+  volumes:
+  - name: data
+    persistentVolumeClaim:
+      claimName: database-storage  # Все pod используют это!
+```
+
+Результат: Все 3 postgres-pod пишут в ОДНИ файлы базы данных = повреждение!
+
+Верно: volumeClaimTemplates
+```yaml
+spec:
+  volumeClaimTemplates:  # Каждый pod получает свой PVC
+  - metadata:
+      name: database-storage
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources:
+        requests:
+          storage: 5Gi
+```
+
+Результат:
+- postgres-cluster-0 получает database-storage-postgres-cluster-0
+- postgres-cluster-1 получает database-storage-postgres-cluster-1
+- postgres-cluster-2 получает database-storage-postgres-cluster-2
+
+Каждый pod имеет собственную изолированную базу данных!
+
+Что нужно сделать: убери статический PVC и секцию volumes, добавь вместо них volumeClaimTemplates!

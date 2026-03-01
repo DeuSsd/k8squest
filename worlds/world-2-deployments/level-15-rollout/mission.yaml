@@ -11,3 +11,7 @@ concepts:
   - deployment strategy
   - zero-downtime deployments
   - availability
+
+name_ru: "Сбой деплоя без простоя"
+description_ru: "Rolling update с maxUnavailable: 100% приводит к полному простою сервиса"
+objective_ru: "Исправить стратегию rollout, чтобы все Pod не были недоступны одновременно"

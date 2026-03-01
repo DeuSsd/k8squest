@@ -6,6 +6,8 @@ Generates cool DevOps/SRE themed usernames
 
 import random
 
+from i18n import t
+
 ADJECTIVES = [
     "Swift", "Clever", "Bold", "Wise", "Brave", "Sharp", "Quick", "Stellar",
     "Cloud", "Quantum", "Digital", "Cyber", "Ninja", "Master", "Elite", "Pro",
@@ -39,34 +41,34 @@ def generate_random_name():
 def get_player_name(console, current_name=None):
     """Get player name - either ask user or generate random"""
     from rich.prompt import Prompt, Confirm
-    
-    if current_name and current_name != "Padawan":
+
+    if current_name and current_name not in ("Padawan", "Падаван"):
         # Already have a name
-        if Confirm.ask(f"Continue as [cyan]{current_name}[/cyan]?", default=True):
+        if Confirm.ask(t("name_continue_as", name=current_name), default=True):
             return current_name
-    
+
     # Offer choices
-    console.print("\n[yellow]📝 Choose Your Identity:[/yellow]\n")
-    console.print("  1. Enter a custom name")
-    console.print("  2. Generate a random cool name")
-    console.print("  3. Stay as 'Padawan' (default)")
+    console.print(t("name_choose_identity"))
+    console.print(t("name_option_1"))
+    console.print(t("name_option_2"))
+    console.print(t("name_option_3"))
     console.print()
-    
-    choice = Prompt.ask("Your choice", choices=["1", "2", "3"], default="2")
-    
+
+    choice = Prompt.ask(t("name_prompt"), choices=["1", "2", "3"], default="2")
+
     if choice == "1":
-        name = Prompt.ask("Enter your name", default="K8s Explorer")
+        name = Prompt.ask(t("name_enter"), default=t("name_default"))
         return name.strip()
     elif choice == "2":
         generated = generate_random_name()
-        console.print(f"\n[green]✨ Generated name: [bold]{generated}[/bold][/green]")
-        if Confirm.ask("Use this name?", default=True):
+        console.print(t("name_generated", name=generated))
+        if Confirm.ask(t("name_use"), default=True):
             return generated
         else:
             # Try again or enter custom
             return get_player_name(console, current_name)
     else:
-        return "Padawan"
+        return t("name_padawan")
 
 if __name__ == "__main__":
     # Test the generator

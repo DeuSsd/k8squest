@@ -21,3 +21,10 @@ learning_objectives:
   - Learn to create Roles and RoleBindings
   - Configure ServiceAccount permissions
   - Debug permission denied errors
+
+name_ru: "RBAC: Доступ запрещён"
+description_ru: |
+  Pod приложения падает с ошибкой "Forbidden: pods is forbidden".
+  Он пытается получить список Pod'ов в namespace, но не имеет необходимых
+  прав RBAC! ServiceAccount существует, но не настроен должным образом.
+objective_ru: "Исправь сломанные ресурсы и добейся прохождения валидации"

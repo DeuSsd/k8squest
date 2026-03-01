@@ -1,0 +1,39 @@
+# Подсказки по Pod Security Standards
+
+## Подсказка 1: Проблема
+```bash
+kubectl apply -f broken.yaml
+# Ошибка: pods restricted: allowPrivilegeEscalation != false
+```
+
+Namespace применяет стандарт "restricted". Твой Pod его нарушает.
+
+## Подсказка 2: Требования Restricted
+
+Все эти параметры ОБЯЗАТЕЛЬНЫ:
+1. `runAsNonRoot: true`
+2. `runAsUser: <ненулевое значение>`
+3. `allowPrivilegeEscalation: false`
+4. `capabilities.drop: [ALL]`
+5. `seccompProfile.type: RuntimeDefault`
+
+## Подсказка 3: Решение
+
+```yaml
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: app
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+```
+
+Применить и запустить `./validate.sh`

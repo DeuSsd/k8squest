@@ -1,0 +1,52 @@
+ПОДСКАЗКА 2: Понимаем права доступа к volume
+
+Проблема в том, что владелец volume не совпадает с пользователем контейнера!
+
+Как работают права доступа к volume:
+
+Поведение по умолчанию:
+- Volumes принадлежат root (пользователь 0, группа 0)
+- Контейнер запускается от пользователя 1000
+- Пользователь 1000 не может писать в каталог, принадлежащий root!
+
+Security context контейнера:
+```yaml
+containers:
+- securityContext:
+    runAsUser: 1000    # Контейнер запускается от этого пользователя
+    runAsGroup: 1000   # Контейнер запускается от этой группы
+```
+
+Security context pod с fsGroup:
+```yaml
+spec:
+  securityContext:
+    fsGroup: 1000  # Меняет владельца volume на группу 1000!
+```
+
+Как работает fsGroup:
+
+1. Volume монтируется
+2. Kubernetes меняет владельца: `chown -R :1000 /volume`
+3. Группа volume = 1000
+4. Пользователь 1000 (в группе 1000) теперь может писать!
+
+Без fsGroup:
+```bash
+drwxr-xr-x  2 root root  4096 /data  # Пользователь 1000 не может писать
+```
+
+С fsGroup: 1000:
+```bash
+drwxrwsr-x  2 root 1000  4096 /data  # Группа 1000 может писать!
+```
+
+Решение:
+Добавь fsGroup в securityContext pod:
+```yaml
+spec:
+  securityContext:
+    fsGroup: 1000  # Совпадает с runAsGroup
+```
+
+Что нужно сделать: установи fsGroup в securityContext на уровне spec pod!

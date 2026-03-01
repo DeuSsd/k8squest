@@ -25,3 +25,14 @@ learning_objectives:
   - Learn why base64 provides zero security
   - Discover how easily Secrets can be decoded
   - Explore proper secret management strategies
+
+name_ru: "Кодирование vs шифрование в Secret"
+description_ru: |
+  Учётные данные базы данных хранятся в Kubernetes Secret с использованием base64-кодирования.
+  Но вот критически важный урок: base64 — это НЕ шифрование, а просто кодирование!
+  Любой, у кого есть доступ к kubectl, может мгновенно декодировать эти "секреты".
+
+  Этот уровень показывает, почему правильное управление секретами требует большего, чем
+  просто Kubernetes Secrets. Нужны encryption-at-rest, RBAC и в идеале внешние
+  менеджеры секретов — Vault или Sealed Secrets.
+objective_ru: "Понять, почему base64-кодирование — это НЕ безопасность"

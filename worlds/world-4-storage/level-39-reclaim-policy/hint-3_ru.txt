@@ -1,0 +1,49 @@
+ПОДСКАЗКА 3: Полное решение
+
+Исправление: измени persistentVolumeReclaimPolicy на Retain
+
+В PersistentVolume:
+```yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: important-data
+spec:
+  capacity:
+    storage: 10Gi
+  persistentVolumeReclaimPolicy: Retain  # Изменено с Delete
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard
+  hostPath:
+    path: /mnt/data/important
+```
+
+Применяем:
+```bash
+kubectl delete -f broken.yaml
+kubectl apply -f solution.yaml
+kubectl get pv important-data
+# RECLAIM POLICY должна показать "Retain"
+```
+
+Тестируем безопасность данных:
+```bash
+# Записываем данные
+kubectl exec data-writer -n k8squest -- cat /data/important.txt
+
+# Удаляем PVC (симулируем случайное удаление)
+kubectl delete pvc data-claim -n k8squest
+
+# Проверяем PV
+kubectl get pv important-data
+# Статус: Released (не Deleted!)
+
+# Данные остались на диске по пути /mnt/data/important
+```
+
+Помни:
+- Retain = безопасно, данные сохраняются, требует ручной очистки
+- Delete = рискованно, автоматическая очистка, данные теряются навсегда
+
+Всегда используй Retain для production-данных!

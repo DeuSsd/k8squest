@@ -1,0 +1,44 @@
+ПОДСКАЗКА 3: Полное решение
+
+Исправление: измени accessModes с ReadWriteOnce на ReadWriteMany
+
+В PersistentVolume:
+```yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: shared-storage
+spec:
+  accessModes:
+    - ReadWriteMany  # Изменено с ReadWriteOnce
+```
+
+В PersistentVolumeClaim:
+```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-pvc
+spec:
+  accessModes:
+    - ReadWriteMany  # Изменено с ReadWriteOnce
+```
+
+Применяем:
+```bash
+# ВАЖНО: спецификация PVC неизменяема — нужно удалить и пересоздать!
+kubectl delete deployment web-servers -n k8squest
+kubectl delete pvc shared-pvc -n k8squest
+kubectl delete pv shared-storage
+
+# Применяем исправленную конфигурацию
+kubectl apply -f solution.yaml
+
+# Наблюдаем за успешным запуском всех 3 pod
+kubectl get pods -n k8squest -l app=web -w
+```
+
+ПОЧЕМУ нужно удалять? accessModes в PVC нельзя изменить после создания.
+Необходимо удалить PVC и PV, а затем пересоздать их с правильным access mode.
+
+Помни: и PV, и PVC должны иметь совпадающие access modes!

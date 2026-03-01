@@ -1,0 +1,47 @@
+ПОДСКАЗКА 3: Полное решение
+
+Исправление: используй volumeClaimTemplates вместо статического PVC
+
+Ключевые изменения:
+
+Удали отдельное определение PVC и секцию volumes:
+```yaml
+# Удали эти строки:
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: database-storage
+
+# И удали из spec:
+volumes:
+- name: database-storage
+  persistentVolumeClaim:
+    claimName: database-storage
+```
+
+Добавь volumeClaimTemplates в StatefulSet:
+```yaml
+apiVersion: apps/v1
+kind: StatefulSet
+spec:
+  volumeClaimTemplates:  # Добавь на уровне spec
+  - metadata:
+      name: database-storage
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources:
+        requests:
+          storage: 5Gi
+      storageClassName: standard
+```
+
+Применяем:
+```bash
+kubectl delete -f broken.yaml
+kubectl apply -f solution.yaml
+kubectl get pvc -n k8squest
+# Должно быть 3 PVC: по одному на каждый pod
+```
+
+Помни: volumeClaimTemplates автоматически создаёт PVC для каждого pod!

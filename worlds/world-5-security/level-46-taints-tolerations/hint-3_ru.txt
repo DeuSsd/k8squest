@@ -1,0 +1,56 @@
+# Подсказка 3: Полное решение
+
+## Добавь toleration в Pod
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: regular-app
+  namespace: k8squest
+spec:
+  containers:
+  - name: app
+    image: nginx:latest
+  tolerations:  # Добавить это!
+  - key: "dedicated"  # Совпадает с ключом taint'а
+    operator: "Equal"
+    value: "gpu"  # Совпадает со значением taint'а
+    effect: "NoSchedule"  # Совпадает с эффектом taint'а
+```
+
+## Альтернатива: Допустить любое значение
+
+```yaml
+tolerations:
+- key: "dedicated"
+  operator: "Exists"  # Любое значение
+  effect: "NoSchedule"
+```
+
+## Применить и проверить
+
+```bash
+# Убедиться, что узел помечен taint'ом
+kubectl taint nodes kind-control-plane dedicated=gpu:NoSchedule --overwrite
+
+# Применить решение
+kubectl apply -f solution.yaml
+
+# Проверить
+kubectl get pod regular-app -n k8squest
+# Должен быть Running
+
+# Запустить валидацию
+./validate.sh
+```
+
+## Ключевые моменты
+
+1. **Taint = отталкивает** Pod'ы
+2. **Toleration = разрешает** планирование
+3. Все части должны совпадать: key, value, effect
+4. operator: "Equal" (точное) или "Exists" (любое значение)
+
+---
+Запусти `./validate.sh` для проверки!

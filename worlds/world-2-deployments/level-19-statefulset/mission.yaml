@@ -12,3 +12,7 @@ concepts:
   - stable network IDs
   - headless services
   - stateful workloads
+
+name_ru: "Потеря данных в stateful-приложении"
+description_ru: "Использование Deployment для базы данных приводит к потере данных и проблемам с идентификацией Pod"
+objective_ru: "Преобразовать Deployment в StatefulSet для обеспечения стабильных идентификаторов Pod и постоянного хранилища"

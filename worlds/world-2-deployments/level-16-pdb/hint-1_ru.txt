@@ -1,0 +1,16 @@
+Подсказка-наблюдение:
+
+Проверьте PodDisruptionBudget:
+`kubectl get pdb -n k8squest`
+
+Посмотрите на столбец ALLOWED — он равен 0?
+
+Опишите PDB:
+`kubectl describe pdb db-proxy-pdb -n k8squest`
+
+Проверьте "Disruptions allowed" — если это 0, drain нод будет завершаться ошибкой!
+
+Проверьте Deployment:
+`kubectl get deployment database-proxy -n k8squest`
+
+Сколько реплик? Сравните с minAvailable из PDB.

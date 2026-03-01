@@ -25,3 +25,14 @@ learning_objectives:
   - Configure minAvailable vs maxUnavailable
   - Balance availability with maintenance needs
   - Debug PDB-related eviction failures
+
+name_ru: "PodDisruptionBudget: Блокировка вывода из эксплуатации"
+description_ru: |
+  Обслуживание узла заблокировано! Нужно вывести узел из эксплуатации для обновления,
+  но PodDisruptionBudget слишком ограничителен.
+
+  PDB требует minAvailable: 3, но у Deployment только 2 реплики.
+  Вывод из эксплуатации завершается ошибкой: "Cannot evict pod: would violate PDB"
+
+  Твоя задача: Скорректировать PDB или масштабировать Deployment, чтобы разрешить обслуживание.
+objective_ru: "Исправь сломанные ресурсы и добейся прохождения валидации"

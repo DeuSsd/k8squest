@@ -1,0 +1,37 @@
+ПОДСКАЗКА 3: Полное решение
+
+Исправление: измени storageClassName на существующий
+
+В PersistentVolumeClaim:
+```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: standard  # Изменено с premium-ssd
+```
+
+Применяем:
+```bash
+kubectl delete -f broken.yaml
+kubectl apply -f solution.yaml
+kubectl get pvc app-storage -n k8squest -w
+# Наблюдаем переход из Pending -> Bound
+```
+
+Проверяем:
+```bash
+kubectl get pvc app-storage -n k8squest
+# STATUS должен быть "Bound"
+
+kubectl get pod data-processor -n k8squest
+# Pod должен успешно запуститься
+```
+
+Помни: PVC может быть подготовлен только если StorageClass существует и правильно настроен!

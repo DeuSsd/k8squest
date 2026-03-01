@@ -1,0 +1,30 @@
+# Подсказка 1: Наблюдение за проблемой
+
+## Проверь статус Pod'а
+```bash
+kubectl get pod regular-app -n k8squest
+```
+Статус: **Pending**
+
+## Проверь события
+```bash
+kubectl describe pod regular-app -n k8squest
+```
+Ошибка: `node(s) had untolerated taint {dedicated: gpu}`
+
+## Проверь taint'ы узла
+```bash
+kubectl describe node kind-control-plane | grep Taints
+```
+Увидишь: `Taints: dedicated=gpu:NoSchedule`
+
+## Проблема
+- Узел имеет taint: `dedicated=gpu:NoSchedule`
+- Pod'у нужен соответствующий toleration
+- Без toleration Pod не может планироваться
+
+## Исправление
+Добавь toleration в спецификацию Pod'а, соответствующий taint'у.
+
+---
+**Следующая подсказка** объясняет taints и tolerations.

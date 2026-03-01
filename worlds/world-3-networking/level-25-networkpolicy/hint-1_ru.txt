@@ -1,0 +1,61 @@
+Подсказка — Наблюдение:
+
+На что обращать внимание:
+
+Ваш Pod frontend пытается подключиться к backend, но получает таймаут соединения. Pod backend здоров, Service существует — почему frontend не может его достичь?
+
+Что проверить:
+
+1. **Логи Pod'а frontend**
+   Посмотрите, какие ошибки видит frontend:
+   ```bash
+   kubectl logs frontend -n k8squest
+   ```
+
+   Ищите:
+   - "Connection refused"
+   - "Connection timed out"
+   - "Network is unreachable"
+
+2. **Конфигурация NetworkPolicy**
+   Посмотрите на NetworkPolicy:
+   ```bash
+   kubectl describe networkpolicy backend-network-policy -n k8squest
+   ```
+
+   Обратите внимание на:
+   - К каким Pod'ам применяется? (PodSelector)
+   - Какой трафик разрешает? (Ingress-правила)
+   - Какие метки требуются для доступа?
+
+3. **Метки Pod'а frontend**
+   Проверьте метки Pod'а frontend:
+   ```bash
+   kubectl get pod frontend -n k8squest --show-labels
+   ```
+
+   Какие метки есть у frontend?
+
+4. **Совпадение меток**
+   Сравните:
+   - NetworkPolicy разрешает трафик от Pod'ов с меткой: `app: ???`
+   - Pod frontend имеет метку: `app: ???`
+   - Совпадают ли они?
+
+Ключевые вопросы:
+
+- Какой label selector использует NetworkPolicy для разрешения трафика?
+- Какие метки реально есть у Pod'а frontend?
+- Есть ли несовпадение?
+
+Подумайте:
+
+NetworkPolicy — как охранник на входе в клуб. Он проверяет вашу «бейдж-метку» перед пропуском. Если ваш бейдж (метка) не совпадает с тем, что ищет охранник (NetworkPolicy), — вас не пустят!
+
+В данном случае:
+- NetworkPolicy-охранник ищет конкретную метку
+- Pod frontend имеет другую метку
+- Результат: соединение отклонено!
+
+---
+Читайте hint-2.txt для более конкретного направления.

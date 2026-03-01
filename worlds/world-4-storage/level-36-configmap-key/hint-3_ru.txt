@@ -1,0 +1,32 @@
+ПОДСКАЗКА 3: Полное решение
+
+Исправление: добавь ключ database_host в ConfigMap
+
+В ConfigMap:
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: k8squest
+data:
+  app_name: "MyApp"
+  app_version: "1.0.0"
+  database_host: "postgres.k8squest.svc.cluster.local"  # Добавлено!
+```
+
+Применяем:
+```bash
+kubectl delete pod web-app -n k8squest
+kubectl apply -f solution.yaml
+kubectl logs web-app -n k8squest -f
+# Должно показать все три переменные, включая DATABASE_HOST
+```
+
+Проверяем:
+```bash
+kubectl exec web-app -n k8squest -- env | grep DATABASE_HOST
+# Должно вывести: DATABASE_HOST=postgres.k8squest.svc.cluster.local
+```
+
+Помни: каждый configMapKeyRef должен указывать на ключ, который существует в данных ConfigMap!

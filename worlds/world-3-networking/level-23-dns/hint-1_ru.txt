@@ -1,0 +1,9 @@
+Подсказка — Наблюдение:
+
+Проверьте логи клиентского Pod'а: `kubectl logs app-client -n k8squest`
+
+Вы увидите повторяющееся «Connection failed». Pod пытается подключиться к хосту «database».
+
+Но как называется реальный SERVICE? `kubectl get svc -n k8squest`
+
+Service называется «database-service», а не «database»!

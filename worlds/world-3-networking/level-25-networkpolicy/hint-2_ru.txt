@@ -1,0 +1,102 @@
+Подсказка — Направление:
+
+Проблема обнаружена:
+
+В NetworkPolicy задан НЕВЕРНЫЙ label selector. Она ищет Pod'ы с меткой, не совпадающей с меткой Pod'а frontend.
+
+Текущая ситуация:
+
+**Pod frontend:**
+```yaml
+metadata:
+  labels:
+    app: frontend    # У frontend эта метка
+    tier: web
+```
+
+**NetworkPolicy (broken.yaml):**
+```yaml
+spec:
+  podSelector:
+    matchLabels:
+      app: backend      # Применяется к Pod'ам backend
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: admin-tool   # Разрешает трафик только от "admin-tool"!
+    ports:
+    - protocol: TCP
+      port: 8080
+```
+
+Что происходит:
+
+1. **NetworkPolicy применяется к:** Pod'ам с `app: backend` ✅ (верная цель)
+2. **NetworkPolicy разрешает трафик от:** Pod'ов с `app: admin-tool` ❌
+3. **Pod frontend имеет метку:** `app: frontend` ✅
+4. **Совпадение?** НЕТ! `frontend` ≠ `admin-tool`
+5. **Результат:** весь трафик от frontend заблокирован
+
+Исправление:
+
+Измените NetworkPolicy, чтобы разрешить трафик от Pod'ов с меткой `app: frontend` вместо `app: admin-tool`.
+
+```yaml
+# ДО (сломано):
+ingress:
+- from:
+  - podSelector:
+      matchLabels:
+        app: admin-tool    # Неверная метка
+
+# ПОСЛЕ (исправлено):
+ingress:
+- from:
+  - podSelector:
+      matchLabels:
+        app: frontend      # Верная метка
+```
+
+Анатомия NetworkPolicy:
+
+```yaml
+spec:
+  podSelector:           # К КАКИМ Pod'ам применяется политика
+    matchLabels:
+      app: backend       # Цель: Pod'ы backend
+
+  policyTypes:
+  - Ingress              # Управляет ВХОДЯЩИМ трафиком
+
+  ingress:
+  - from:                # КТО может отправлять трафик к цели
+    - podSelector:
+        matchLabels:
+          app: frontend  # Источник: Pod'ы frontend
+    ports:
+    - protocol: TCP
+      port: 8080         # КАКОЙ порт разрешён
+```
+
+**Перевод:**
+- Применить эту политику к Pod'ам с `app: backend`
+- Разрешить входящий трафик от Pod'ов с `app: frontend`
+- Только на TCP-порту 8080
+
+Что сделать:
+
+1. Отредактируйте broken.yaml
+2. Найдите поле `ingress.from.podSelector.matchLabels.app` в NetworkPolicy
+3. Измените с `admin-tool` на `frontend`
+4. Примените изменения:
+
+```bash
+kubectl apply -f broken.yaml
+kubectl logs frontend -n k8squest
+```
+
+Должно появиться «API Response: Success» вместо таймаутов!
+
+---
+Читайте hint-3.txt для точного решения.

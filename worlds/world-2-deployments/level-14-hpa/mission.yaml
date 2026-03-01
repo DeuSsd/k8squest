@@ -11,3 +11,7 @@ concepts:
   - autoscaling
   - kubectl top
   - resource requests
+
+name_ru: "HPA не может масштабироваться"
+description_ru: "HorizontalPodAutoscaler не может масштабировать Pod из-за отсутствия метрик"
+objective_ru: "Установить metrics-server, чтобы HPA мог читать метрики CPU/памяти и масштабироваться"

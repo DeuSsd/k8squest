@@ -1,0 +1,34 @@
+ПОДСКАЗКА 1: Наблюдаем за проблемой
+
+Давай разберёмся, почему PVC завис в Pending:
+
+1. Проверь статус PVC:
+   kubectl get pvc app-storage -n k8squest
+   kubectl describe pvc app-storage -n k8squest
+
+   Какой STATUS? Посмотри на секцию Events!
+
+2. Проверь, какой StorageClass хочет PVC:
+   kubectl get pvc app-storage -n k8squest -o yaml | grep storageClassName
+
+   Какой storage class он запрашивает?
+
+3. Список доступных StorageClasses:
+   kubectl get storageclass
+   kubectl get sc
+
+   Существует ли запрошенный StorageClass?
+
+4. Проверь статус pod:
+   kubectl get pod data-processor -n k8squest
+   kubectl describe pod data-processor -n k8squest
+
+   Может ли pod запуститься без своего PVC?
+
+Ключевое наблюдение:
+PVC ссылается на StorageClass, которого не существует в кластере!
+
+Вопросы для размышления:
+- Что такое StorageClass?
+- Как найти доступные storage classes?
+- Можно ли создать новый StorageClass или использовать существующий?

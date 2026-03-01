@@ -1,0 +1,78 @@
+# Подсказка 1: Наблюдение и анализ
+
+Начни с изучения ситуации с квотой:
+
+## Шаг 1: Проверь статус Pod'а
+
+```bash
+kubectl get pod resource-hungry-app -n k8squest
+```
+
+Скорее всего увидишь статус **Pending** вместо Running.
+
+## Шаг 2: Изучи события Pod'а
+
+```bash
+kubectl describe pod resource-hungry-app -n k8squest
+```
+
+Посмотри раздел **Events**. Должна быть ошибка:
+```
+Warning  FailedScheduling  ... exceeded quota: compute-quota, requested: requests.cpu=2500m
+```
+
+Это означает, что Pod пытается запросить больше ресурсов, чем позволяет квота!
+
+## Шаг 3: Проверь ResourceQuota
+
+```bash
+kubectl describe resourcequota compute-quota -n k8squest
+```
+
+Увидишь что-то вроде:
+```
+Resource         Used  Hard
+--------         ----  ----
+limits.cpu       0     4
+limits.memory    0     4Gi
+pods             0     10
+requests.cpu     0     2        — Доступно только 2 CPU!
+requests.memory  0     2Gi
+```
+
+## Шаг 4: Проверь запросы ресурсов Pod'а
+
+```bash
+kubectl get pod resource-hungry-app -n k8squest -o yaml | grep -A 4 requests
+```
+
+Увидишь:
+```yaml
+requests:
+  cpu: "2500m"  # Запрашивает 2.5 CPU!
+  memory: "1Gi"
+```
+
+## Понимание проблемы
+
+**Математика:**
+- Квота namespace разрешает: **2 CPU суммарно**
+- Pod запрашивает: **2.5 CPU** (2500 millicores)
+- 2.5 > 2 → **Квота превышена!**
+
+**Зачем нужны квоты:**
+- Предотвращают монополизацию ресурсов
+- Справедливое распределение между командами
+- Защита стабильности кластера
+- Контроль расходов
+
+## Что нужно исправить
+
+Вариант 1: **Уменьшить запросы ресурсов Pod'а**, чтобы уложиться в квоту
+Вариант 2: **Увеличить квоту**, если это оправдано (обычно не в твоих руках)
+
+Для этого задания: **Уменьши запросы ресурсов Pod'а**
+
+---
+
+**Следующая подсказка** объяснит ResourceQuota и управление ресурсами подробнее.

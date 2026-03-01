@@ -1,0 +1,29 @@
+# Подсказка 3: Решение
+
+## Исправление: Масштабируй Deployment + Скорректируй PDB
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+spec:
+  replicas: 3  # Увеличено с 2
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+spec:
+  minAvailable: 2  # Уменьшено с 3
+  selector:
+    matchLabels:
+      app: web
+```
+
+Теперь: 3 реплики, нужно минимум 2 = Можно потерять 1 во время вывода из эксплуатации
+
+## Применить
+```bash
+kubectl apply -f solution.yaml
+./validate.sh
+```
+
+**Успех!** Вывод узла из эксплуатации теперь разрешён.

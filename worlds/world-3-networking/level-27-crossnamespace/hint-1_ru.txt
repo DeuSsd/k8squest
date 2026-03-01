@@ -1,0 +1,78 @@
+Подсказка — Наблюдение:
+
+На что обращать внимание:
+==========================
+
+Ваше frontend-приложение пытается вызвать API-сервис, но не может подключиться.
+Сообщение об ошибке говорит, что хост не может быть разрешён — классическая DNS-проблема.
+
+Что проверить:
+--------------
+
+1. **Логи Pod'а frontend**
+   Проверьте, какую ошибку видит frontend:
+   ```bash
+   kubectl logs frontend-app -n k8squest
+   ```
+
+   Ищите:
+   - «could not resolve host»
+   - «bad address»
+   - «name or service not known»
+
+2. **Namespace'ы**
+   Проверьте, какие namespace'ы существуют:
+   ```bash
+   kubectl get namespaces
+   ```
+
+   Где находится Pod frontend?
+   ```bash
+   kubectl get pod frontend-app -o wide
+   ```
+
+   Где находится backend service?
+   ```bash
+   kubectl get service --all-namespaces
+   ```
+
+3. **Имена Service'ов**
+   Какое имя Service'а пытается запросить frontend?
+   ```bash
+   kubectl get pod frontend-app -n k8squest -o yaml | grep command -A5
+   ```
+
+   Существует ли этот Service в namespace k8squest?
+   ```bash
+   kubectl get service api-service -n k8squest
+   ```
+
+   А в других namespace'ах?
+   ```bash
+   kubectl get service api-service -n backend-ns
+   ```
+
+Ключевые вопросы:
+-----------------
+
+- В каком namespace находится Pod frontend?
+- В каком namespace находится Service backend?
+- Это ОДИН и тот же namespace или РАЗНЫЕ?
+- Какое DNS-имя frontend использует для обращения к backend?
+
+Подумайте:
+----------
+
+DNS в Kubernetes работает как ваша телефонная книга:
+
+- **Короткое имя** (например, «Иван»): работает только если Иван в вашей текущей группе
+- **Полное имя** (например, «Иван из отдела маркетинга»): работает между разными отделами
+
+Аналогично:
+- **Короткое имя Service** («api-service»): работает только внутри одного namespace
+- **Квалифицированное имя** («api-service.backend-ns»): работает между namespace'ами
+
+Frontend пытается вызвать «api-service», но он находится в другом namespace!
+
+---
+Читайте hint-2.txt для более конкретного направления.

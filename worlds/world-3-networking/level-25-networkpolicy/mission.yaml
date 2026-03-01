@@ -1,5 +1,8 @@
 name: "NetworkPolicy Too Restrictive"
 objective: "Fix the overly restrictive NetworkPolicy to allow frontend-to-backend communication"
+name_ru: "Слишком ограничительная NetworkPolicy"
+description_ru: "NetworkPolicy блокирует легитимный трафик между Pod'ами: frontend не может достучаться до backend API, хотя оба Pod'а работают исправно"
+objective_ru: "Исправить чрезмерно ограничительную NetworkPolicy, чтобы разрешить коммуникацию frontend → backend"
 world: 3
 level: 25
 xp: 250

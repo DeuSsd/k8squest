@@ -10,3 +10,7 @@ concepts:
   - FQDN format
   - CoreDNS
   - DNS troubleshooting
+
+name_ru: "DNS-разрешение имён не работает"
+description_ru: "Pod'ы не могут резолвить имена Service'ов через DNS"
+objective_ru: "Исправить конфигурацию DNS, чтобы Pod'ы могли резолвить имена Service'ов"

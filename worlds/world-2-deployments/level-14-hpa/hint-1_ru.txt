@@ -1,0 +1,16 @@
+Подсказка-наблюдение:
+
+Проверьте статус HPA:
+`kubectl get hpa -n k8squest`
+
+Смотрите на столбец TARGETS. Видите "<unknown>/50%"?
+
+Опишите HPA:
+`kubectl describe hpa web-backend-hpa -n k8squest`
+
+Посмотрите раздел Conditions. Какое сообщение об ошибке вы видите?
+
+Попробуйте получить метрики Pod:
+`kubectl top pods -n k8squest`
+
+Работает?

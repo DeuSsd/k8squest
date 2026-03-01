@@ -1,0 +1,10 @@
+Подсказка — Направление:
+
+Kubernetes DNS создаёт записи для Service'ов в формате:
+`<service-name>.<namespace>.svc.cluster.local`
+
+В том же namespace можно использовать короткое имя: `<service-name>`
+
+Клиент использует «database», но Service называется «database-service».
+
+Нужно исправить Pod клиента, чтобы он использовал правильное имя Service!

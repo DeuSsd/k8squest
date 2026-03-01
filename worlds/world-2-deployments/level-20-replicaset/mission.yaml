@@ -11,3 +11,7 @@ concepts:
   - declarative updates
   - rollout management
   - abstraction layers
+
+name_ru: "ReplicaSet без Deployment"
+description_ru: "Ручное управление ReplicaSet затрудняет обновления и нарушает автоматизацию"
+objective_ru: "Преобразовать отдельный ReplicaSet в Deployment для упрощения управления"

@@ -1,0 +1,23 @@
+Подсказка к решению:
+
+Исправьте количество реплик для достижения разделения 90/10.
+
+Шаги:
+1. Масштабируйте stable до 9 реплик:
+   `kubectl scale deployment app-stable --replicas=9 -n k8squest`
+
+2. Масштабируйте canary до 1 реплики:
+   `kubectl scale deployment app-canary --replicas=1 -n k8squest`
+
+3. Дождитесь готовности Pod:
+   `kubectl get deployments -n k8squest -w`
+
+4. Проверьте разделение:
+   ```bash
+   STABLE=$(kubectl get deployment app-stable -n k8squest -o jsonpath='{.status.readyReplicas}')
+   CANARY=$(kubectl get deployment app-canary -n k8squest -o jsonpath='{.status.readyReplicas}')
+   echo "Stable: $STABLE, Canary: $CANARY"
+   echo "Canary percentage: $((CANARY * 100 / (STABLE + CANARY)))%"
+   ```
+
+Должно показывать ~10% canary!

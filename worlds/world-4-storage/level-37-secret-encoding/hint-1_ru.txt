@@ -1,0 +1,38 @@
+ПОДСКАЗКА 1: Понимаем кодирование Secret
+
+КРИТИЧЕСКИ ВАЖНО: Secrets используют base64-кодирование, но это НЕ шифрование!
+
+Давай разберёмся, почему это является проблемой безопасности:
+
+1. Проверь статус pod:
+   kubectl get pod database-client -n k8squest
+
+   Pod должен быть в Running (Secret валиден!)
+
+2. Проверь Secret:
+   kubectl get secret db-credentials -n k8squest -o yaml
+
+   Посмотри на секцию "data" — значения выглядят закодированными в base64
+
+3. Декодируй имя пользователя:
+   kubectl get secret db-credentials -n k8squest -o jsonpath='{.data.username}' | base64 -d
+
+   Вывод: admin
+
+4. Декодируй пароль:
+   kubectl get secret db-credentials -n k8squest -o jsonpath='{.data.password}' | base64 -d
+
+   Вывод: secretpass123
+
+Ключевое наблюдение:
+Base64-кодирование — это просто КОДИРОВАНИЕ, а не ШИФРОВАНИЕ!
+Любой, у кого есть доступ к kubectl, может мгновенно декодировать секреты.
+
+В чём проблема:
+- base64 выглядит безопасно, но обеспечивает НУЛЕВУЮ безопасность
+- Это просто кодирование (как UTF-8 или ASCII)
+- `kubectl get secret ... | base64 -d` раскрывает всё
+- Secrets хранятся в etcd тоже в base64 (по умолчанию не зашифрованы)
+
+Что нужно понять:
+Чем base64-кодирование отличается от шифрования, и что следует использовать вместо него?

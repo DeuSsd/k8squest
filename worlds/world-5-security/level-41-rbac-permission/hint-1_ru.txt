@@ -1,0 +1,37 @@
+Подсказка 1: Наблюдение за проблемой
+
+Разберёмся с проблемой доступа RBAC:
+
+1. Проверь статус Pod'а и логи:
+   kubectl get pod pod-lister -n k8squest
+   kubectl logs pod-lister -n k8squest
+
+   Какую ошибку видишь? "Forbidden"?
+
+2. Проверь ServiceAccount:
+   kubectl get serviceaccount pod-reader -n k8squest
+
+   ServiceAccount существует, но есть ли у него права?
+
+3. Проверь наличие Role:
+   kubectl get role -n k8squest
+
+   Определена ли какая-нибудь Role?
+
+4. Проверь наличие RoleBinding:
+   kubectl get rolebinding -n k8squest
+
+   Есть ли RoleBinding, связывающий ServiceAccount с Role?
+
+5. Проверь права напрямую:
+   kubectl auth can-i list pods --as=system:serviceaccount:k8squest:pod-reader -n k8squest
+
+   Выводит "no"?
+
+Ключевое наблюдение:
+ServiceAccount существует, но НЕ ИМЕЕТ прав RBAC! Отсутствуют Role и RoleBinding.
+
+Вопросы для размышления:
+- Что такое RBAC?
+- В чём разница между Role и RoleBinding?
+- Как выдать права ServiceAccount?

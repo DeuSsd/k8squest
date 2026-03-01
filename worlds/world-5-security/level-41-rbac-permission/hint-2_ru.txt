@@ -1,0 +1,55 @@
+Подсказка 2: Понимание RBAC
+
+Проблема — отсутствие Role и RoleBinding!
+
+Компоненты RBAC:
+
+**1. ServiceAccount (КТО)**
+```yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pod-reader  # "Пользователь"
+```
+
+**2. Role (КАКИЕ права)**
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-reader-role
+rules:
+- apiGroups: [""]  # Основная API-группа
+  resources: ["pods"]
+  verbs: ["get", "list", "watch"]  # Разрешённые действия
+```
+
+**3. RoleBinding (КТО получает ЧТО)**
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pod-reader-binding
+roleRef:
+  kind: Role
+  name: pod-reader-role  # ЧТО
+subjects:
+- kind: ServiceAccount
+  name: pod-reader  # КТО
+```
+
+Как это работает:
+
+1. ServiceAccount = Идентичность (от имени кого работает Pod)
+2. Role = Определение прав (что можно делать)
+3. RoleBinding = Выдаёт Role ServiceAccount'у
+
+Текущее состояние:
+- ServiceAccount существует
+- Role отсутствует (права не определены)
+- RoleBinding отсутствует (ничего не выдано ServiceAccount'у)
+
+Результат: Доступ запрещён!
+
+Решение:
+Создай Role с правами на просмотр Pod'ов, затем RoleBinding для выдачи этих прав ServiceAccount'у!

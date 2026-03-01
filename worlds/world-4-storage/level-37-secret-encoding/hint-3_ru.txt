@@ -1,0 +1,44 @@
+ПОДСКАЗКА 3: Полное решение
+
+Исправление: закодируй значения данных Secret в base64
+
+В Secret:
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: k8squest
+type: Opaque
+data:
+  username: YWRtaW4=  # base64 от "admin"
+  password: c2VjcmV0cGFzczEyMw==  # base64 от "secretpass123"
+```
+
+Как кодировать:
+```bash
+echo -n "admin" | base64
+# YWRtaW4=
+
+echo -n "secretpass123" | base64
+# c2VjcmV0cGFzczEyMw==
+```
+
+Применяем:
+```bash
+kubectl delete -f broken.yaml
+kubectl apply -f solution.yaml
+kubectl logs database-client -n k8squest
+# Должно показать "Connected successfully!"
+```
+
+Альтернатива: используй stringData для автоматического кодирования:
+```yaml
+apiVersion: v1
+kind: Secret
+stringData:  # Ручное кодирование не нужно!
+  username: admin
+  password: secretpass123
+```
+
+Помни: поле "data" в Secret требует base64, "stringData" принимает обычный текст!

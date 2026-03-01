@@ -1,0 +1,11 @@
+Подсказка-наблюдение:
+
+Проверьте Pod:
+`kubectl get pods -n k8squest -l app=api`
+
+Посмотрите на столбец RESTARTS. Pod постоянно перезапускаются?
+
+Опишите один из Pod:
+`kubectl describe pod <pod-name> -n k8squest`
+
+Посмотрите раздел Events в нижней части. Что вы там видите?

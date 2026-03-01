@@ -1,0 +1,37 @@
+ПОДСКАЗКА 3: Полное решение
+
+Исправление: измени mountPath с /data на /app/config
+
+Ключевые изменения:
+
+В основном контейнере:
+```yaml
+containers:
+- name: app
+  volumeMounts:
+  - name: config-volume
+    mountPath: /app/config  # Изменено с /data
+```
+
+В init-контейнере:
+```yaml
+initContainers:
+- name: setup-config
+  volumeMounts:
+  - name: config-volume
+    mountPath: /app/config  # Изменено с /data
+  command:
+  - sh
+  - -c
+  - echo "app_name=MyApp" > /app/config/app.conf  # Обновлён путь
+```
+
+Применяем:
+```bash
+kubectl delete pod web-app -n k8squest
+kubectl apply -f solution.yaml
+kubectl logs web-app -n k8squest
+# Должно показать: "Config loaded successfully"
+```
+
+Помни: mountPath определяет, где volume появится в файловой системе контейнера!

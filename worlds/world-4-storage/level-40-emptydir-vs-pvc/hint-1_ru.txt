@@ -1,0 +1,36 @@
+ПОДСКАЗКА 1: Понимаем, почему данные исчезают при перезапуске
+
+Давай разберёмся, почему данные пропадают:
+
+1. Проверь pod:
+   kubectl get pod data-app -n k8squest
+   kubectl describe pod data-app -n k8squest
+
+   Какой тип volume используется?
+
+2. Проверь спецификацию pod:
+   kubectl get pod data-app -n k8squest -o yaml | grep -A 5 volumes:
+
+   Там "emptyDir" или "persistentVolumeClaim"?
+
+3. Запиши данные и перезапусти:
+   kubectl exec data-app -n k8squest -- cat /data/persistent.txt
+   kubectl delete pod data-app -n k8squest
+   kubectl apply -f broken.yaml
+   kubectl exec data-app -n k8squest -- cat /data/persistent.txt
+
+   Старые данные ещё на месте?
+
+4. Проверь PVCs:
+   kubectl get pvc -n k8squest
+
+   Есть ли PVC для этого pod?
+
+Ключевое наблюдение:
+Pod использует emptyDir, который ЭФЕМЕРЕН — данные теряются при перезапуске pod!
+
+Вопросы для размышления:
+- Что такое emptyDir?
+- Когда удаляются данные emptyDir?
+- В чём разница между emptyDir и PVC?
+- Когда следует использовать PVC вместо emptyDir?

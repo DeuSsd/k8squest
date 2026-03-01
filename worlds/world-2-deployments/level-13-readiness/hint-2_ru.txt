@@ -1,0 +1,12 @@
+Подсказка-направление:
+
+Проблема: Pod находятся в состоянии Running, но им нужно 20 секунд, чтобы на самом деле быть готовыми к обслуживанию трафика (имитируется с помощью sleep 20 в postStart hook).
+
+Без readiness probe Kubernetes считает, что "Running = Ready", и немедленно добавляет Pod в endpoints Service.
+
+Это означает, что пользователи попадают на Pod, которые ещё запускаются → ошибки 502 Bad Gateway!
+
+Проверьте Deployment:
+`kubectl get deployment slow-startup-app -n k8squest -o yaml | grep -A 10 readinessProbe`
+
+Скорее всего, вы ничего не увидите (или только livenessProbe). В этом и проблема!

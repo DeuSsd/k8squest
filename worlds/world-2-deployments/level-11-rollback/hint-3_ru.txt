@@ -1,0 +1,16 @@
+Подсказка к решению:
+
+Откатите Deployment к предыдущей рабочей версии:
+
+`kubectl rollout undo deployment/web-app -n k8squest`
+
+Это действие:
+1. Вернётся к предыдущему ReplicaSet
+2. Завершит сломанные Pod
+3. Запустит рабочие Pod
+
+Затем проверьте:
+`kubectl get deployment web-app -n k8squest`
+`kubectl get pods -n k8squest`
+
+Все 3 Pod должны находиться в состоянии Running!

@@ -1,0 +1,49 @@
+ПОДСКАЗКА 2: Как работает монтирование volume
+
+Проблема в том, что mountPath не совпадает с тем, где приложение ищет файлы!
+
+Как работает монтирование volume:
+
+volumes: — определяет, КАКОЕ хранилище использовать
+```yaml
+volumes:
+- name: config-volume      # Даём имя
+  persistentVolumeClaim:
+    claimName: config-pvc  # Ссылка на PVC
+```
+
+volumeMounts: — определяет, КУДА монтировать
+```yaml
+volumeMounts:
+- name: config-volume      # Должно совпадать с именем volume
+  mountPath: /app/config   # Путь внутри контейнера
+```
+
+Текущая ситуация:
+
+Приложение ожидает конфиг по пути:
+```
+/app/config/app.conf
+```
+
+Но volume смонтирован по пути:
+```yaml
+volumeMounts:
+- name: config-volume
+  mountPath: /data  # Неверный путь!
+```
+
+Поэтому конфигурационный файл находится по пути:
+```
+/data/app.conf  # Приложение не может его найти здесь!
+```
+
+Решение:
+Измени mountPath, чтобы он соответствовал ожиданиям приложения:
+```yaml
+volumeMounts:
+- name: config-volume
+  mountPath: /app/config  # Совпадает с путём приложения
+```
+
+Что нужно сделать: обнови mountPath В ОБОИХ контейнерах — и в init-контейнере, и в основном!

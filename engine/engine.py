@@ -15,6 +15,9 @@ from pathlib import Path
 
 import yaml
 from rich import box
+
+# i18n support
+from i18n import get_lang, set_lang, t
 from rich.console import Console
 from rich.live import Live
 from rich.markdown import Markdown
@@ -48,7 +51,7 @@ try:
     RETRO_UI_ENABLED = True
 except ImportError:
     RETRO_UI_ENABLED = False
-    print("ℹ️  Retro UI not available, using standard interface")
+    print(t("retro_ui_unavailable"))
 
 # Import player name generator
 try:
@@ -68,7 +71,7 @@ try:
     SAFETY_ENABLED = os.environ.get("K8SQUEST_SAFETY", "on").lower() != "off"
 except ImportError:
     SAFETY_ENABLED = False
-    print("⚠️  Warning: Safety guards module not found. Running without protection.")
+    print(t("safety_module_missing"))
 
 console = Console()
 
@@ -167,7 +170,7 @@ class PaginatedDisplay:
         self.console.print("\033[H", end="")   # Move cursor to home (0,0)
 
         if page_num is not None and total_pages is not None:
-            page_indicator = f" [Page {page_num}/{total_pages}]"
+            page_indicator = f" [{t('page_indicator', page_num=page_num, total_pages=total_pages)}]"
         else:
             page_indicator = ""
 
@@ -181,14 +184,17 @@ class PaginatedDisplay:
         )
 
     def _print_navigation_hint(self, page_index, total_pages):
-        nav_parts = ["[dim]Navigation:[/dim]", "[cyan]Enter/Space[/cyan] next"]
+        nav_parts = [
+            f"[dim]{t('nav_label')}[/dim]",
+            f"[cyan]Enter/Space[/cyan] {t('nav_next_word')}",
+        ]
         if page_index > 0:
-            nav_parts.append("[cyan]b[/cyan] back")
+            nav_parts.append(f"[cyan]b[/cyan] {t('nav_back_word')}")
         if total_pages > 1:
-            nav_parts.append("[cyan]g[/cyan] go to start")
-        nav_parts.append("[cyan]q[/cyan] skip debrief")
+            nav_parts.append(f"[cyan]g[/cyan] {t('nav_start_word')}")
+        nav_parts.append(f"[cyan]q[/cyan] {t('nav_skip_word')}")
         if page_index == total_pages - 1:
-            nav_parts.append("[cyan]Enter[/cyan] finishes")
+            nav_parts.append(f"[cyan]Enter[/cyan] {t('nav_finish_word')}")
         hint = " • ".join(nav_parts)
         self.console.print(hint)
 
@@ -209,7 +215,7 @@ class PaginatedDisplay:
         if total_pages == 1:
             self._render_page(content, title, border_style)
             self.console.print()
-            Prompt.ask("\n[dim]Press ENTER to continue[/dim]", default="")
+            Prompt.ask(f"\n[dim]{t('nav_press_enter')}[/dim]", default="")
             return
 
         # Optionally enter alternative screen buffer (like less/man pages)
@@ -305,7 +311,7 @@ class K8sQuest:
 
         welcome_panel = Panel(
             Text(title, style="bold cyan")
-            + Text("\n🎮 Kubernetes Adventure Game 🎮\n", style="bold yellow")
+            + Text(f"\n{t('retro_welcome_game')}\n", style="bold yellow")
             + Text("Contra-Style Learning | Arcade Action | Boss Battles", style="dim"),
             title="[bold magenta]⚔️  K8SQUEST  ⚔️[/bold magenta]",
             border_style="cyan",
@@ -319,30 +325,30 @@ class K8sQuest:
         stats = Table(show_header=False, box=box.HEAVY, border_style="yellow")
         stats.add_column("Stat", style="cyan bold")
         stats.add_column("Value", style="yellow bold")
-        stats.add_row("🎮 PLAYER", self.progress["player_name"])
-        stats.add_row("💎 TOTAL XP", str(self.progress["total_xp"]))
+        stats.add_row(t("stat_player"), self.progress["player_name"])
+        stats.add_row(t("stat_total_xp"), str(self.progress["total_xp"]))
         stats.add_row(
-            "⭐ LEVELS CLEARED", f"{len(self.progress['completed_levels'])}/50"
+            t("stat_levels_cleared"), f"{len(self.progress['completed_levels'])}/50"
         )
 
         # Calculate completion percentage
         completion = (len(self.progress["completed_levels"]) / 50) * 100
         progress_bar = "█" * int(completion / 5) + "░" * (20 - int(completion / 5))
-        stats.add_row("📊 PROGRESS", f"[{progress_bar}] {completion:.0f}%")
+        stats.add_row(t("stat_progress"), f"[{progress_bar}] {completion:.0f}%")
 
         # Show current level if resuming
         if self.progress.get("current_level"):
-            stats.add_row("🎯 CURRENT MISSION", self.progress["current_level"])
+            stats.add_row(t("stat_current_mission"), self.progress["current_level"])
 
         # Add safety status with gaming flair
-        safety_status = "🛡️  ACTIVE" if SAFETY_ENABLED else "⚠️  DISABLED"
+        safety_status = t("shield_active") if SAFETY_ENABLED else t("shield_disabled")
         safety_color = "green" if SAFETY_ENABLED else "red"
-        stats.add_row("🛡️  SHIELDS", f"[{safety_color}]{safety_status}[/{safety_color}]")
+        stats.add_row(t("stat_shields"), f"[{safety_color}]{safety_status}[/{safety_color}]")
 
         console.print(
             Panel(
                 stats,
-                title="[bold yellow]⚡ PLAYER STATUS ⚡[/bold yellow]",
+                title=f"[bold yellow]{t('player_status_title')}[/bold yellow]",
                 border_style="yellow",
                 box=box.HEAVY,
             )
@@ -358,42 +364,41 @@ class K8sQuest:
             console.print()
             console.print(
                 Panel(
-                    "[green]🛡️  DEFENSE SYSTEMS ONLINE[/green]\n"
-                    "[dim]✓ Prevents cluster destruction\n"
-                    "✓ Namespace protection active\n"
-                    "✓ Safe mode engaged\n"
-                    "Type 'safety info' for shield details[/dim]",
+                    t("safety_panel_content"),
                     border_style="green",
                     box=box.HEAVY,
-                    title="[bold green]🔰 SAFETY PROTOCOLS[/bold green]",
+                    title=f"[bold green]{t('safety_panel_title')}[/bold green]",
                 )
             )
         console.print()
 
     def load_mission(self, level_path):
-        """Load mission metadata"""
+        """Load mission metadata, applying RU overrides when language is ru"""
         mission_file = level_path / "mission.yaml"
         with open(mission_file, "r", encoding='utf-8', errors='replace') as f:
-            return yaml.safe_load(f)
+            data = yaml.safe_load(f)
+        if get_lang() == "ru":
+            for field in ("name", "description", "objective"):
+                ru_val = data.get(f"{field}_ru")
+                if ru_val:
+                    data[field] = ru_val
+        return data
 
     def show_mission_briefing(self, mission, level_name):
         """Display mission briefing screen"""
         console.clear()
 
-        briefing = f"""
-# 🎯 {mission["name"]}
-
-**Mission**: {mission["description"]}
-
-**Objective**: {mission["objective"]}
-
-**XP Reward**: {mission["xp"]} XP
-        """
+        briefing = (
+            f"# 🎯 {mission['name']}\n\n"
+            f"**{t('mission_label')}**: {mission['description']}\n\n"
+            f"**{t('objective_label')}**: {mission['objective']}\n\n"
+            f"**{t('xp_reward_label')}**: {mission['xp']} XP\n"
+        )
 
         console.print(
             Panel(
                 Markdown(briefing),
-                title=f"[bold cyan]Level: {level_name}[/bold cyan]",
+                title=f"[bold cyan]{t('level_label')}: {level_name}[/bold cyan]",
                 border_style="yellow",
                 box=box.DOUBLE,
             )
@@ -411,18 +416,22 @@ class K8sQuest:
         hints_available = []
 
         for i in range(1, 4):
-            hint_file = level_path / f"hint-{i}.txt"
+            if get_lang() == "ru":
+                ru_file = level_path / f"hint-{i}_ru.txt"
+                hint_file = ru_file if ru_file.exists() else level_path / f"hint-{i}.txt"
+            else:
+                hint_file = level_path / f"hint-{i}.txt"
             if hint_file.exists():
                 hints_available.append((i, hint_file))
 
         if not hints_available:
-            console.print("[yellow]No hints available for this level[/yellow]")
+            console.print(t("no_hints"))
             return
 
         # Show header with progress
         console.print(
             Panel(
-                f"[bold yellow]💡 Hints (Unlocked: {min(hint_level, len(hints_available))}/{len(hints_available)})[/bold yellow]",
+                f"[bold yellow]{t('hints_header', unlocked=min(hint_level, len(hints_available)), total=len(hints_available))}[/bold yellow]",
                 border_style="yellow",
             )
         )
@@ -436,12 +445,10 @@ class K8sQuest:
 
                     hint_style = "cyan" if i == 1 else ("yellow" if i == 2 else "green")
                     console.print(
-                        f"\n[bold {hint_style}]Hint {i}:[/bold {hint_style}] {hint_content}"
+                        f"\n[bold {hint_style}]{t('hint_label', n=i)}:[/bold {hint_style}] {hint_content}"
                     )
                 else:
-                    console.print(
-                        f"\n[dim]Hint {i}: 🔒 Locked - try again to unlock[/dim]"
-                    )
+                    console.print(f"\n[dim]{t('hint_locked', n=i)}[/dim]")
         else:
             # Show only the current hint level (newest unlocked hint)
             if hint_level <= len(hints_available):
@@ -455,32 +462,32 @@ class K8sQuest:
                     else ("yellow" if hint_level == 2 else "green")
                 )
                 console.print(
-                    f"\n[bold {hint_style}]Hint {hint_level}:[/bold {hint_style}] {hint_content}"
+                    f"\n[bold {hint_style}]{t('hint_label', n=hint_level)}:[/bold {hint_style}] {hint_content}"
                 )
 
                 # Show status of other hints
                 for j in range(1, len(hints_available) + 1):
                     if j < hint_level:
-                        console.print(
-                            f"\n[dim]Hint {j}: ✅ Previously unlocked (type 'hints' to see all)[/dim]"
-                        )
+                        console.print(f"\n[dim]{t('hint_prev_unlocked', n=j)}[/dim]")
                     elif j > hint_level:
-                        console.print(
-                            f"\n[dim]Hint {j}: 🔒 Locked - try again to unlock[/dim]"
-                        )
+                        console.print(f"\n[dim]{t('hint_locked', n=j)}[/dim]")
             else:
-                console.print("\n[yellow]All hints have been unlocked![/yellow]")
-                console.print("[dim]Type 'hints' again to see all hints[/dim]")
+                console.print(t("all_hints_unlocked"))
+                console.print(t("type_hints_again"))
 
         console.print()
         return min(hint_level, len(hints_available))
 
     def show_debrief(self, level_path):
         """Show the post-mission debrief with learning explanations"""
-        debrief_file = level_path / "debrief.md"
+        if get_lang() == "ru":
+            ru_file = level_path / "debrief_ru.md"
+            debrief_file = ru_file if ru_file.exists() else level_path / "debrief.md"
+        else:
+            debrief_file = level_path / "debrief.md"
 
         if not debrief_file.exists():
-            console.print("[yellow]No debrief available for this level[/yellow]")
+            console.print(t("no_debrief"))
             return
 
         with open(debrief_file, "r", encoding='utf-8', errors='replace') as f:
@@ -491,7 +498,7 @@ class K8sQuest:
         paginator = PaginatedDisplay(console)
         paginator.display_paginated(
             debrief_content,
-            title="🎓 Mission Debrief - What You Learned",
+            title=t("debrief_title"),
             border_style="green",
             use_alt_buffer=False  # Keep debrief in terminal history
         )
@@ -501,7 +508,7 @@ class K8sQuest:
         solution_file = level_path / "solution.yaml"
 
         if not solution_file.exists():
-            console.print("[yellow]No solution file available for this level[/yellow]")
+            console.print(t("no_solution"))
             return
 
         with open(solution_file, "r", encoding='utf-8', errors='replace') as f:
@@ -510,7 +517,7 @@ class K8sQuest:
         console.print(
             Panel(
                 f"[cyan]{solution_content}[/cyan]",
-                title="[bold green]📄 solution.yaml[/bold green]",
+                title=f"[bold green]{t('solution_title')}[/bold green]",
                 border_style="green",
                 box=box.ROUNDED,
             )
@@ -539,7 +546,7 @@ class K8sQuest:
 
         hint_table = Table(
             title="💡 Helpful Commands", box=box.ROUNDED, border_style="blue"
-        )
+        )  # deprecated method, keeping EN title
         hint_table.add_column("Hint", style="cyan")
 
         for hint in level_hints:
@@ -550,15 +557,10 @@ class K8sQuest:
 
         # Ask if they want to see the solution
         if level_path:
-            if Confirm.ask(
-                "[yellow]📄 Would you like to see the solution.yaml file?[/yellow]",
-                default=False,
-            ):
+            if Confirm.ask(t("solution_ask"), default=False):
                 console.print()
                 self.show_solution_file(level_path)
-                console.print(
-                    "[dim]💡 Tip: You can use this as a reference to fix the issue[/dim]\n"
-                )
+                console.print(t("solution_tip") + "\n")
 
     def get_resource_status(self, level_name):
         """Get current status of Kubernetes resources in k8squest namespace"""
@@ -614,29 +616,20 @@ class K8sQuest:
             if status_parts:
                 return " | ".join(status_parts[:3])
             else:
-                return "No resources found"
+                return t("no_resources")
 
         except subprocess.TimeoutExpired:
-            return "Timeout"
-        except Exception as e:
-            return f"Checking..."
+            return t("timeout")
+        except Exception:
+            return t("checking")
 
-        return "Checking..."
+        return t("checking")
 
     def show_terminal_instructions(self, level_name):
         """Show clear instructions about opening another terminal"""
         instructions = Panel(
-            Text.from_markup(
-                "[bold yellow]📟 OPEN A NEW TERMINAL WINDOW[/bold yellow]\n\n"
-                "[cyan]While this game is running:[/cyan]\n"
-                "1️⃣  Open a NEW terminal window/tab\n"
-                "2️⃣  Use kubectl commands to fix the issue:\n"
-                "    • [dim]kubectl edit, scale, patch, etc.[/dim]\n"
-                "    • [dim]Or apply solution.yaml from level folder[/dim]\n"
-                "3️⃣  Come back here and choose 'validate' or 'check'\n\n"
-                "[dim]💡 Tip: Use Cmd+T (Mac) or Ctrl+Shift+T (Linux) to open a new tab[/dim]"
-            ),
-            title="[bold red]⚠️  IMPORTANT[/bold red]",
+            Text.from_markup(t("terminal_content")),
+            title=f"[bold red]{t('terminal_title')}[/bold red]",
             border_style="red",
             box=box.DOUBLE,
         )
@@ -645,13 +638,11 @@ class K8sQuest:
 
     def monitor_status(self, level_name, duration=10):
         """Monitor resource status in real-time"""
-        console.print(
-            f"\n[yellow]👀 Monitoring status for {duration} seconds...[/yellow]\n"
-        )
+        console.print(t("monitoring", duration=duration))
 
         status_table = Table(box=box.SIMPLE, show_header=True, header_style="bold cyan")
-        status_table.add_column("Time", style="dim")
-        status_table.add_column("Status", style="yellow")
+        status_table.add_column(t("monitor_col_time"), style="dim")
+        status_table.add_column(t("monitor_col_status"), style="yellow")
 
         with Live(status_table, refresh_per_second=2, console=console) as live:
             for i in range(duration):
@@ -663,7 +654,7 @@ class K8sQuest:
 
     def show_step_by_step_guide(self, level_name):
         """Show detailed step-by-step guide for beginners"""
-        guides = {
+        guides_en = {
             "level-1-pods": """
 # 🎓 Step-by-Step Guide: Fix the Crashing Pod
 
@@ -724,12 +715,74 @@ Look for "2/2" ready replicas!
             """,
         }
 
-        guide = guides.get(level_name, "No guide available for this level.")
+        guides_ru = {
+            "level-1-pods": """
+# 🎓 Пошаговое руководство: Исправь падающий Pod
+
+## В чём проблема?
+У Pod неверная команда `nginxzz`, которой не существует.
+
+## Как исправить:
+
+### Шаг 1: Проверь что сломано
+```bash
+kubectl get pod nginx-broken -n k8squest
+kubectl describe pod nginx-broken -n k8squest
+```
+
+### Шаг 2: Посмотри решение
+Файл: `worlds/world-1-basics/level-1-pods/solution.yaml`
+
+### Шаг 3: Удали сломанный Pod
+```bash
+kubectl delete pod nginx-broken -n k8squest
+```
+
+### Шаг 4: Примени исправление
+```bash
+kubectl apply -n k8squest -f worlds/world-1-basics/level-1-pods/solution.yaml
+```
+
+### Шаг 5: Проверь что работает
+```bash
+kubectl get pod nginx-broken -n k8squest
+```
+Ищи статус "Running"!
+            """,
+            "level-2-deployments": """
+# 🎓 Пошаговое руководство: Исправь Deployment
+
+## В чём проблема?
+У Deployment 0 реплик — ни один Pod не запущен.
+
+## Как исправить:
+
+### Шаг 1: Проверь Deployment
+```bash
+kubectl get deployment web -n k8squest
+```
+
+### Шаг 2: Увеличь количество реплик
+```bash
+kubectl scale deployment web --replicas=2 -n k8squest
+```
+
+### Шаг 3: Проверь что работает
+```bash
+kubectl get deployment web -n k8squest
+kubectl get pods -n k8squest
+```
+Ищи "2/2" готовых реплик!
+            """,
+        }
+
+        guides = guides_ru if get_lang() == "ru" else guides_en
+        guide = guides.get(level_name, t("no_guide"))
 
         console.print(
             Panel(
                 Markdown(guide),
-                title="[bold green]📚 Beginner's Guide[/bold green]",
+                title=f"[bold green]{t('guide_title')}[/bold green]",
                 border_style="green",
                 box=box.ROUNDED,
             )
@@ -738,7 +791,7 @@ Look for "2/2" ready replicas!
 
     def deploy_mission(self, level_path, level_name):
         """Deploy the broken Kubernetes resources"""
-        console.print("\n[yellow]🚀 Deploying mission environment...[/yellow]")
+        console.print(t("deploying"))
 
         with Progress(
             SpinnerColumn(),
@@ -746,7 +799,7 @@ Look for "2/2" ready replicas!
             BarColumn(),
             console=console,
         ) as progress:
-            task = progress.add_task("Setting up namespace...", total=3)
+            task = progress.add_task(t("deploy_task_namespace"), total=3)
 
             # Delete and recreate namespace
             result = subprocess.run(
@@ -764,19 +817,19 @@ Look for "2/2" ready replicas!
             
             # Check for namespace creation errors
             if result.returncode != 0:
-                console.print(f"\n[red]⚠️  Failed to create namespace:[/red]")
+                console.print(t("deploy_namespace_fail"))
                 console.print(f"[dim red]{result.stderr}[/dim red]")
-                console.print("[yellow]💡 Hint: Make sure your kubectl context is set correctly[/yellow]")
-                console.print("[dim]Run: kubectl config use-context kind-k8squest[/dim]")
+                console.print(t("deploy_context_hint"))
+                console.print(t("deploy_context_cmd"))
                 return False
-            
-            progress.update(task, description="Deploying broken resources...")
+
+            progress.update(task, description=t("deploy_task_resources"))
             progress.advance(task)
 
             # Check if level has a setup script (for levels needing history like rollback)
             setup_script = level_path / "setup.sh"
             if setup_script.exists():
-                console.print("[yellow]Running level setup script...[/yellow]")
+                console.print(t("deploy_setup_script"))
                 result = subprocess.run(
                     ["bash", str(setup_script)],
                     cwd=str(level_path),
@@ -786,7 +839,7 @@ Look for "2/2" ready replicas!
                     errors="replace",
                 )
                 if result.returncode != 0:
-                    console.print(f"[red]Setup failed:[/red]")
+                    console.print(t("deploy_setup_failed"))
                     console.print(f"[dim red]{result.stderr}[/dim red]")
                     if result.stdout:
                         console.print(f"[dim]{result.stdout}[/dim]")
@@ -800,25 +853,19 @@ Look for "2/2" ready replicas!
                 )
                 # Show errors if deployment fails
                 if result.returncode != 0:
-                    console.print(f"[red]Deployment failed:[/red]")
+                    console.print(t("deploy_failed"))
                     console.print(f"[dim red]{result.stderr}[/dim red]")
                     return False
 
-            progress.update(task, description="✅ Environment ready!")
+            progress.update(task, description=t("deploy_task_ready"))
             progress.advance(task)
 
         console.print("\n")
         console.print(
             Panel(
-                Text(
-                    "🔴 MISSION DEPLOYED WITH BUGS! 🔴",
-                    style="bold red",
-                    justify="center",
-                )
-                + Text(
-                    "\n\nSomething is broken in the Kubernetes cluster.", style="yellow"
-                )
-                + Text("\nYour mission: Find and fix the issue!", style="cyan"),
+                Text(t("mission_deployed_title"), style="bold red", justify="center")
+                + Text(f"\n\n{t('mission_deployed_body')}", style="yellow")
+                + Text(f"\n{t('mission_deployed_goal')}", style="cyan"),
                 border_style="red",
                 box=box.DOUBLE,
             )
@@ -828,7 +875,7 @@ Look for "2/2" ready replicas!
 
     def validate_mission(self, level_path, level_name):
         """Run validation script and show results"""
-        console.print("\n[yellow]🔍 Validating your solution...[/yellow]\n")
+        console.print(t("validating"))
 
         validate_script = level_path / "validate.sh"
         
@@ -853,9 +900,7 @@ Look for "2/2" ready replicas!
             # Success!
             console.print(
                 Panel(
-                    Text(
-                        "✅ MISSION COMPLETE! ✅", style="bold green", justify="center"
-                    )
+                    Text(t("validation_success"), style="bold green", justify="center")
                     + Text(f"\n\n{result.stdout}", style="green"),
                     border_style="green",
                     box=box.DOUBLE,
@@ -866,9 +911,7 @@ Look for "2/2" ready replicas!
             # Failed
             console.print(
                 Panel(
-                    Text(
-                        "❌ Not quite there yet...", style="bold red", justify="center"
-                    )
+                    Text(t("validation_fail"), style="bold red", justify="center")
                     + Text(f"\n\n{result.stdout}", style="red"),
                     border_style="red",
                     box=box.ROUNDED,
@@ -937,14 +980,14 @@ Look for "2/2" ready replicas!
         
         # If deployment failed, offer to retry or skip
         if not deployment_success:
-            console.print("\n[red]⚠️  Mission deployment failed![/red]")
-            console.print("[yellow]This usually means:[/yellow]")
-            console.print("  1. kubectl context is not set to 'kind-k8squest'")
-            console.print("  2. Kind cluster is not running")
-            console.print("  3. Docker is not running")
+            console.print(t("deploy_mission_failed"))
+            console.print(t("deploy_fail_reasons"))
+            console.print(t("deploy_fail_1"))
+            console.print(t("deploy_fail_2"))
+            console.print(t("deploy_fail_3"))
             console.print()
-            
-            if Confirm.ask("Would you like to skip this level?", default=False):
+
+            if Confirm.ask(t("deploy_skip_ask"), default=False):
                 return True
             else:
                 return False
@@ -965,25 +1008,21 @@ Look for "2/2" ready replicas!
                 console.print(show_command_menu())
             else:
                 console.print("=" * 60)
-                console.print("[bold cyan]🎮 What would you like to do?[/bold cyan]")
+                console.print(t("cmd_menu_title"))
                 console.print("=" * 60)
-                console.print(
-                    "  [cyan]check[/cyan]     - 👁️  Monitor the resource status"
-                )
-                console.print("  [cyan]guide[/cyan]     - 📖 Step-by-step instructions")
-                console.print("  [cyan]hints[/cyan]     - 💡 Helpful kubectl commands")
-                console.print(
-                    "  [cyan]solution[/cyan]  - 📄 View the solution.yaml file"
-                )
-                console.print("  [cyan]validate[/cyan]  - ✅ Test if you've fixed it")
-                console.print("  [cyan]skip[/cyan]      - ⏭️  Skip this level")
-                console.print("  [cyan]quit[/cyan]      - 🚪 Exit the game")
+                console.print(f"  [cyan]check[/cyan]     - {t('cmd_check_desc')}")
+                console.print(f"  [cyan]guide[/cyan]     - {t('cmd_guide_desc')}")
+                console.print(f"  [cyan]hints[/cyan]     - {t('cmd_hints_desc')}")
+                console.print(f"  [cyan]solution[/cyan]  - {t('cmd_solution_desc')}")
+                console.print(f"  [cyan]validate[/cyan]  - {t('cmd_validate_desc')}")
+                console.print(f"  [cyan]skip[/cyan]      - {t('cmd_skip_desc')}")
+                console.print(f"  [cyan]quit[/cyan]      - {t('cmd_quit_desc')}")
                 console.print("=" * 60)
 
             console.print()
 
             action = Prompt.ask(
-                "⚔️  Choose your action",
+                t("action_prompt"),
                 choices=[
                     "check",
                     "guide",
@@ -1017,17 +1056,15 @@ Look for "2/2" ready replicas!
                 )
 
             elif action == "solution":
-                console.print("\n[yellow]📄 Showing solution file...[/yellow]\n")
+                console.print(t("showing_solution"))
                 if RETRO_UI_ENABLED:
                     show_power_up_notification("solution")
                 self.show_solution_file(level_path)
-                console.print(
-                    "[dim]💡 Use this as reference to fix the broken configuration[/dim]\n"
-                )
+                console.print(t("solution_ref_tip") + "\n")
 
             elif action == "validate":
                 attempts += 1
-                console.print(f"\n[dim]⚔️  ATTEMPT #{attempts}[/dim]")
+                console.print(t("attempt_label", n=attempts))
 
                 if self.validate_mission(level_path, level_name):
                     # Victory with retro UI!
@@ -1051,10 +1088,8 @@ Look for "2/2" ready replicas!
                     self.save_progress()
 
                     if not RETRO_UI_ENABLED:
-                        console.print(
-                            f"\n[bold yellow]🌟 +{xp_earned} XP! Total: {self.progress['total_xp']} XP[/bold yellow]"
-                        )
-                    console.print(f"[dim]⚡ Cleared in {attempts} attempt(s)[/dim]\n")
+                        console.print(t("xp_earned", xp=xp_earned, total=self.progress["total_xp"]))
+                    console.print(t("cleared_in", n=attempts))
 
                     # Check for milestones
                     if RETRO_UI_ENABLED:
@@ -1072,10 +1107,10 @@ Look for "2/2" ready replicas!
                     self.show_debrief(level_path)
                     
                     # Pause before asking about next challenge
-                    console.print("\n[dim]Press Enter to continue...[/dim]")
+                    console.print(t("press_enter_continue"))
                     input()
 
-                    if Confirm.ask("Ready for the next challenge?", default=True):
+                    if Confirm.ask(t("next_challenge"), default=True):
                         return True
                     else:
                         return False
@@ -1083,28 +1118,24 @@ Look for "2/2" ready replicas!
                     # Unlock next hint on failure
                     current_hint_level = min(current_hint_level + 1, 3)
                     encouragement = [
-                        "Don't give up! You're learning! 💪",
-                        "Every mistake teaches you something! 🧠",
-                        "Try the 'guide' option for step-by-step help! 📚",
-                        "Use 'check' to see real-time status! 👀",
+                        t("encouragement_1"),
+                        t("encouragement_2"),
+                        t("encouragement_3"),
+                        t("encouragement_4"),
                     ]
                     console.print(
                         f"\n[yellow]{encouragement[attempts % len(encouragement)]}[/yellow]\n"
                     )
 
-                    if not Confirm.ask("Try again?", default=True):
+                    if not Confirm.ask(t("try_again"), default=True):
                         return False
 
             elif action == "skip":
-                if Confirm.ask(
-                    "Skip this level? (No XP will be awarded)", default=False
-                ):
+                if Confirm.ask(t("skip_confirm"), default=False):
                     return True
 
             elif action == "quit":
-                console.print(
-                    "\n[yellow]👋 Thanks for playing K8sQuest! Progress saved.[/yellow]\n"
-                )
+                console.print(t("quit_message"))
                 sys.exit(0)
 
     def play_specific_level(self):
@@ -1139,7 +1170,7 @@ Look for "2/2" ready replicas!
         # Display all levels organized by world
         console.clear()
         console.print(
-            Panel("[bold cyan]Select a Level to Play[/bold cyan]", border_style="cyan")
+            Panel(t("select_level_title"), border_style="cyan")
         )
         console.print()
 
@@ -1176,13 +1207,13 @@ Look for "2/2" ready replicas!
                 display_list.append(f"  [{level_num:2d}] {status} {display_name}")
                 console.print(display_list[-1])
 
-        console.print("\n[dim]Enter level number or 'q' to quit[/dim]\n")
+        console.print(f"\n[dim]{t('level_select_prompt')}[/dim]\n")
 
         # Get user selection
-        choice = Prompt.ask("Choose a level", default="q")
+        choice = Prompt.ask(t("choose_level"), default="q")
 
         if choice.lower() == "q":
-            console.print("\n[yellow]Returning to menu...[/yellow]\n")
+            console.print(t("returning_to_menu"))
             return
 
         try:
@@ -1199,14 +1230,14 @@ Look for "2/2" ready replicas!
                 self.play_level(level_path, level_name)
 
                 # After playing, ask what to do next
-                console.print("\n[cyan]What would you like to do?[/cyan]")
-                console.print("  [1] Play another level")
-                console.print("  [2] Continue from here")
-                console.print("  [q] Quit")
+                console.print(t("after_level_title"))
+                console.print(t("after_level_1"))
+                console.print(t("after_level_2"))
+                console.print(t("after_level_q"))
                 console.print()
 
                 next_choice = Prompt.ask(
-                    "Your choice", choices=["1", "2", "q"], default="q"
+                    t("your_choice"), choices=["1", "2", "q"], default="q"
                 )
 
                 if next_choice == "1":
@@ -1225,11 +1256,11 @@ Look for "2/2" ready replicas!
                         if not self.play_world(world):
                             break
             else:
-                console.print("[red]Invalid level number[/red]")
+                console.print(t("invalid_level_num"))
                 time.sleep(1)
                 self.play_specific_level()
         except ValueError:
-            console.print("[red]Please enter a valid number[/red]")
+            console.print(t("invalid_number"))
             time.sleep(1)
             self.play_specific_level()
 
@@ -1238,7 +1269,7 @@ Look for "2/2" ready replicas!
         world_path = self.base_dir / "worlds" / world_name
 
         if not world_path.exists():
-            console.print(f"[red]Error: World '{world_name}' not found[/red]")
+            console.print(t("world_not_found", name=world_name))
             return False
 
         # Get all level directories with natural sorting (level-1, level-2, ..., level-10)
@@ -1285,9 +1316,9 @@ Look for "2/2" ready replicas!
         console.clear()
         console.print(
             Panel(
-                Text("🎉 WORLD COMPLETE! 🎉", style="bold green", justify="center")
+                Text(t("world_complete_title"), style="bold green", justify="center")
                 + Text(
-                    f"\n\nTotal XP: {self.progress['total_xp']}",
+                    f"\n\n{t('world_complete_xp', xp=self.progress['total_xp'])}",
                     style="yellow",
                     justify="center",
                 ),
@@ -1303,12 +1334,25 @@ Look for "2/2" ready replicas!
 def main():
     game = K8sQuest()
 
+    # Language selection (first launch or stored preference)
+    stored_lang = game.progress.get("language")
+    if stored_lang:
+        set_lang(stored_lang)
+    else:
+        console.print("\n[cyan]Language / Язык:[/cyan]")
+        console.print("  [en] English (default)")
+        console.print("  [ru] Русский")
+        lang = Prompt.ask("Choice / Выбор", choices=["en", "ru"], default="en")
+        set_lang(lang)
+        game.progress["language"] = lang
+        game.save_progress()
+
     # First time setup - get player name
-    if game.progress["player_name"] == "Padawan":
+    if game.progress["player_name"] in ("Padawan", "Падаван"):
         console.print()
         game.progress["player_name"] = get_player_name(console)
         game.save_progress()
-        console.print(f"\n[green]✨ Welcome, {game.progress['player_name']}![/green]\n")
+        console.print(t("welcome_name", name=game.progress["player_name"]))
         time.sleep(1)
 
     game.show_welcome()
@@ -1334,25 +1378,25 @@ def main():
 
         console.print(
             Panel(
-                f"[yellow]📍 Resume Point Detected[/yellow]\n\n"
-                f"Current Level: [cyan]{current_level}[/cyan]\n"
-                f"Completed: [green]{completed_count}[/green] levels\n"
-                f"Total XP: [yellow]{game.progress['total_xp']}[/yellow]",
-                title="[bold]Continue Your Journey[/bold]",
+                f"{t('resume_detected')}\n\n"
+                f"{t('resume_current_level', level=current_level)}\n"
+                f"{t('resume_completed', n=completed_count)}\n"
+                f"{t('resume_total_xp', xp=game.progress['total_xp'])}",
+                title=f"[bold]{t('resume_title')}[/bold]",
                 border_style="yellow",
             )
         )
         console.print()
 
         # Offer three options
-        console.print("[cyan]Choose an option:[/cyan]")
-        console.print("  [1] Continue from where you left off")
-        console.print("  [2] Play a specific level")
-        console.print("  [3] Start from the beginning")
-        console.print("  [q] Quit")
+        console.print(t("choose_option"))
+        console.print(t("option_continue"))
+        console.print(t("option_specific"))
+        console.print(t("option_restart"))
+        console.print(t("option_quit"))
         console.print()
 
-        choice = Prompt.ask("Your choice", choices=["1", "2", "3", "q"], default="1")
+        choice = Prompt.ask(t("your_choice"), choices=["1", "2", "3", "q"], default="1")
 
         if choice == "1":
             # Find which world to start from
@@ -1382,20 +1426,20 @@ def main():
                 if not game.play_world(world):
                     break  # Player quit
         else:
-            console.print("\n[yellow]See you later, Padawan![/yellow]\n")
+            console.print(t("see_you_later"))
     else:
-        if Confirm.ask("Ready to start your training?", default=True):
+        if Confirm.ask(t("ready_to_start"), default=True):
             # Play all worlds from the beginning
             for world in all_worlds:
                 if not game.play_world(world):
                     break  # Player quit
         else:
-            console.print("\n[yellow]See you later, Padawan![/yellow]\n")
+            console.print(t("see_you_later"))
 
 
 if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        console.print("\n\n[yellow]👋 Game interrupted. Progress saved![/yellow]\n")
+        console.print(t("game_interrupted"))
         sys.exit(0)

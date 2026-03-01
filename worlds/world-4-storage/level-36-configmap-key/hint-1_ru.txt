@@ -1,0 +1,33 @@
+ПОДСКАЗКА 1: Ищем недостающий ключ ConfigMap
+
+Давай найдём недостающий ключ:
+
+1. Проверь статус pod:
+   kubectl get pod web-app -n k8squest
+   kubectl describe pod web-app -n k8squest
+
+   Посмотри на Events — какую ошибку ты видишь?
+
+2. Проверь ConfigMap:
+   kubectl get configmap app-config -n k8squest
+   kubectl describe configmap app-config -n k8squest
+
+   Какие ключи есть в ConfigMap?
+
+3. Проверь, что pod пытается использовать:
+   kubectl get pod web-app -n k8squest -o yaml | grep -A 5 "configMapKeyRef"
+
+   Какие ключи запрашивает pod?
+
+4. Сравни оба списка:
+   - Какие ключи есть в ConfigMap?
+   - Какие ключи нужны pod?
+   - Какого ключа не хватает?
+
+Ключевое наблюдение:
+Pod обращается к ключу "database_host" в ConfigMap, которого не существует!
+
+Вопросы для размышления:
+- Какие ключи в текущий момент есть в ConfigMap?
+- Какой ключ ищет pod?
+- Как добавить ключ в ConfigMap?

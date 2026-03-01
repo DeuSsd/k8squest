@@ -38,3 +38,22 @@ learning_objectives:
   - Debug complex multi-layered failures
   - Think holistically about Kubernetes security and operations
   - Demonstrate production-ready expertise
+
+name_ru: "ХАОС-ФИНАЛ: Идеальный шторм"
+description_ru: |
+  PRODUCTION EMERGENCY! Одновременно несколько сбоев!
+
+  Production-кластер испытывает каскад проблем:
+
+  1. RBAC: Приложение не может обращаться к Kubernetes API (доступ запрещён)
+  2. SecurityContext: Работает от root, нарушает политику безопасности
+  3. ResourceQuota: Превышена квота CPU namespace
+  4. NetworkPolicy: База данных недоступна, сеть заблокирована
+  5. Node Affinity: Не удаётся запланировать на требуемом пуле узлов
+  6. Taints: Узлы помечены taint'ами, у Pod'ов нет tolerations
+  7. PodDisruptionBudget: Блокирует необходимое обслуживание
+  8. Pod Security Standards: Нарушение стандарта restricted
+  9. PriorityClass: Критические Pod'ы застряли за низкоприоритетными нагрузками
+
+  Твоя задача: Исправить ВСЕ проблемы одновременно. Это финальное испытание!
+objective_ru: "Исправь все 9 одновременных production-сбоев и восстанови кластер в полностью рабочее состояние"

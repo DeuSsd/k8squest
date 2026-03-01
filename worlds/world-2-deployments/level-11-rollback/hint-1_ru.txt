@@ -1,0 +1,9 @@
+Подсказка-наблюдение:
+
+Проверьте статус Deployment:
+`kubectl get deployment web-app -n k8squest`
+
+Посмотрите на статус rollout:
+`kubectl rollout status deployment/web-app -n k8squest`
+
+Что вы замечаете в столбце READY и в статусе rollout?

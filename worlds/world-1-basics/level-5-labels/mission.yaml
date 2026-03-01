@@ -11,3 +11,6 @@ concepts:
   - kubectl get with label filters
   - Service endpoints
   - Pod connectivity
+name_ru: "Потеряное соединение — Labels и Selectors"
+description_ru: "Service не может найти свои Pod, потому что label selector не совпадает"
+objective_ru: "Исправь selector у Service или labels у Pod, чтобы трафик доходил до Pod"

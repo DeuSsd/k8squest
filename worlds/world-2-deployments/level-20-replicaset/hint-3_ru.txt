@@ -1,0 +1,47 @@
+Подсказка к решению:
+
+Преобразуйте ReplicaSet в Deployment.
+
+Шаги:
+1. Удалите отдельный ReplicaSet:
+   `kubectl delete replicaset web-app-rs -n k8squest`
+
+2. Создайте Deployment вместо него:
+   `kubectl create deployment web-app --image=hashicorp/http-echo:latest -n k8squest --replicas=3 -- -text="Version 2.0" -listen=:8080`
+
+3. ИЛИ используйте YAML-файл:
+   ```bash
+   kubectl apply -f - <<EOF
+   apiVersion: apps/v1
+   kind: Deployment
+   metadata:
+     name: web-app
+     namespace: k8squest
+   spec:
+     replicas: 3
+     selector:
+       matchLabels:
+         app: webapp
+     template:
+       metadata:
+         labels:
+           app: webapp
+       spec:
+         containers:
+         - name: web
+           image: hashicorp/http-echo:latest
+           args: ["-text=Version 2.0", "-listen=:8080"]
+           ports:
+           - containerPort: 8080
+   EOF
+   ```
+
+4. Проверьте:
+   `kubectl get deployments,replicasets,pods -n k8squest`
+
+Вы должны увидеть:
+- 1 Deployment
+- 1 ReplicaSet (созданный Deployment)
+- 3 Pod
+
+Deployment автоматически создал ReplicaSet и управляет им!

@@ -1,0 +1,102 @@
+Подсказка — Решение:
+
+Полное исправление:
+
+Вот что именно нужно изменить в broken.yaml:
+
+**Измените это:**
+```yaml
+spec:
+  rules:
+  - host: myapp.local
+    http:
+      paths:
+      - path: /api        # Неверный путь
+        pathType: Prefix
+```
+
+**На это:**
+```yaml
+spec:
+  rules:
+  - host: myapp.local
+    http:
+      paths:
+      - path: /           # Верный путь
+        pathType: Prefix
+```
+
+Пошаговые инструкции:
+
+1. **Отредактируйте файл broken.yaml:**
+   Найдите ресурс Ingress и замените строку `path: /api` на `path: /`
+
+2. **Примените исправление:**
+   ```bash
+   kubectl apply -f broken.yaml
+   ```
+
+3. **Проверьте изменение:**
+   ```bash
+   kubectl describe ingress web-ingress -n k8squest
+   ```
+
+   Должно показать:
+   ```
+   Rules:
+     Host           Path  Backends
+     ----           ----  --------
+     myapp.local
+                    /     web-service:80 (10.244.0.x:80)
+   ```
+
+4. **Протестируйте Ingress:**
+   ```bash
+   # Добавьте запись в /etc/hosts если нужно
+   echo "127.0.0.1 myapp.local" | sudo tee -a /etc/hosts
+
+   # Проверьте через curl (если Ingress controller запущен)
+   curl http://myapp.local/
+   ```
+
+Почему это работает:
+
+**Логика совпадения путей:**
+- Запрос: http://myapp.local/ → Путь: "/"
+- Правило Ingress: path: "/" + pathType: Prefix
+- Совпадение: "/" начинается с "/" ✅
+- Маршрут: запрос идёт на web-service:80
+
+**До исправления:**
+- Запрос: http://myapp.local/ → Путь: "/"
+- Правило Ingress: path: "/api" + pathType: Prefix
+- Совпадение: "/" НЕ начинается с "/api" ❌
+- Результат: 404 Not Found
+
+Альтернативное решение (необязательно):
+
+Если реально нужно отдавать приложение по /api, можно:
+
+1. Оставить path: /api в Ingress
+2. Обращаться к приложению по http://myapp.local/api/
+3. Или использовать аннотацию Ingress для перезаписи пути:
+
+```yaml
+metadata:
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+```
+
+Это уберёт "/api" и отправит "/" на backend. Но для этого уровня простое решение — изменить путь на "/".
+
+Валидация:
+
+После применения запустите:
+```bash
+./validate.sh
+```
+
+Должно появиться: ✅ VALIDATION PASSED!
+
+---
+Посмотрите solution.yaml для полной рабочей конфигурации.

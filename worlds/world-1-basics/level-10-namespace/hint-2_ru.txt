@@ -1,0 +1,7 @@
+Подсказка-направление:
+
+Ресурсы находятся в namespace "default", а должны быть в namespace "k8squest" для прохождения квеста!
+
+Посмотри на broken.yaml — в разделах metadata указано `namespace: default`.
+
+Нужно изменить это на `namespace: k8squest`.

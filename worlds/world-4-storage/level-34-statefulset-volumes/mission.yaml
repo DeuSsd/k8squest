@@ -21,3 +21,10 @@ learning_objectives:
   - Learn per-pod persistent storage
   - Configure dynamic PVC creation
   - Understand StatefulSet storage patterns
+
+name_ru: "Volume Templates в StatefulSet"
+description_ru: |
+  StatefulSet для кластера баз данных заставляет все pod писать в один PVC!
+  Каждый pod должен иметь собственное выделенное хранилище, но вместо этого
+  они все разделяют один volume. Это вызывает повреждение данных и конфликты.
+objective_ru: "Исправь сломанные ресурсы и пройди валидацию"

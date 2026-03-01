@@ -1,0 +1,11 @@
+Подсказка-направление:
+
+В Events отображается что-то вроде "0/1 nodes are available: 1 Insufficient cpu" или "Insufficient memory".
+
+Это значит, что Pod запрашивает больше ресурсов, чем может предоставить любая нода кластера.
+
+Проверь, какие ресурсы запрашивает Pod:
+`kubectl get pod hungry-app -n k8squest -o yaml | grep -A 4 resources:`
+
+Сравни с доступными ресурсами ноды:
+`kubectl describe nodes | grep -A 5 Allocatable`

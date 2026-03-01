@@ -1,0 +1,58 @@
+# Подсказка 1: Наблюдение
+
+## Проверь статус Pod'а
+
+```bash
+kubectl get pod gpu-workload -n k8squest
+```
+
+Увидишь статус **Pending**.
+
+## Проверь события Pod'а
+
+```bash
+kubectl describe pod gpu-workload -n k8squest
+```
+
+Ищи ошибку:
+```
+Events:
+  Warning  FailedScheduling  ... 0/3 nodes are available:
+  3 node(s) didn't match Pod's node affinity/selector
+```
+
+## Проверь лейблы узлов
+
+```bash
+kubectl get nodes --show-labels
+```
+
+Посмотри, какие лейблы фактически имеют твои узлы.
+
+## Проверь nodeAffinity Pod'а
+
+```bash
+kubectl get pod gpu-workload -n k8squest -o yaml | grep -A 10 nodeAffinity
+```
+
+Сравни требования affinity с реальными лейблами узлов.
+
+## Проблема
+
+Pod требует:
+```yaml
+- key: gpu-type
+  values: [nvidia-tesla]
+```
+
+Но узлы не имеют этого лейбла!
+
+## Исправление
+
+1. Проверь, какие лейблы фактически имеют узлы
+2. Обнови nodeAffinity чтобы они совпадали, ИЛИ пометь узлы соответствующим образом
+3. Повторно применить Pod
+
+---
+
+**Следующая подсказка** объясняет nodeAffinity подробнее.

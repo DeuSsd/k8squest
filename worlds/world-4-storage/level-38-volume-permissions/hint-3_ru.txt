@@ -1,0 +1,43 @@
+ПОДСКАЗКА 3: Полное решение
+
+Исправление: добавь fsGroup в securityContext pod
+
+В спецификации Pod:
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: writer-app
+spec:
+  securityContext:  # Добавляем на уровне pod!
+    fsGroup: 1000
+  containers:
+  - name: app
+    securityContext:  # Уровень контейнера
+      runAsUser: 1000
+      runAsGroup: 1000
+    volumeMounts:
+    - name: data
+      mountPath: /data
+```
+
+Ключевые моменты:
+- fsGroup указывается в spec.securityContext (уровень pod)
+- runAsUser указывается в containers.securityContext (уровень контейнера)
+- fsGroup должен совпадать с runAsGroup для корректных прав доступа
+
+Применяем:
+```bash
+kubectl delete -f broken.yaml
+kubectl apply -f solution.yaml
+kubectl logs writer-app -n k8squest
+# Должно показать "Write successful!"
+```
+
+Проверяем права:
+```bash
+kubectl exec writer-app -n k8squest -- ls -la /data
+# Должно показать group ownership = 1000
+```
+
+Помни: fsGroup изменяет владельца группы для volume, чтобы пользователь контейнера мог писать!

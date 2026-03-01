@@ -1,0 +1,199 @@
+Подсказка — Решение:
+
+Полное исправление:
+===================
+
+Вот что именно нужно изменить в broken.yaml:
+
+**Найдите Pod frontend:**
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: frontend-app
+  namespace: k8squest
+spec:
+  containers:
+  - name: frontend
+    image: busybox:1.36
+    command:
+      - 'sh'
+      - '-c'
+      - 'while true; do echo "Calling API:"; wget -q -O- http://api-service 2>&1; sleep 5; done'
+                                                            # ❌ КОРОТКОЕ ИМЯ
+```
+
+**Измените URL Service'а:**
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: frontend-app
+  namespace: k8squest
+spec:
+  containers:
+  - name: frontend
+    image: busybox:1.36
+    command:
+      - 'sh'
+      - '-c'
+      - 'while true; do echo "Calling API:"; wget -q -O- http://api-service.backend-ns.svc.cluster.local 2>&1; sleep 5; done'
+                                                            # ✅ ПОЛНЫЙ FQDN
+```
+
+**Изменение:**
+```
+http://api-service
+   ↓
+http://api-service.backend-ns.svc.cluster.local
+```
+
+Пошаговые инструкции:
+----------------------
+
+1. **Отредактируйте broken.yaml:**
+   Найдите команду Pod'а frontend-app и обновите URL с
+   `http://api-service` на `http://api-service.backend-ns.svc.cluster.local`
+
+2. **Удалите старый Pod:**
+   ```bash
+   kubectl delete pod frontend-app -n k8squest
+   ```
+
+3. **Примените исправленную конфигурацию:**
+   ```bash
+   kubectl apply -f broken.yaml
+   ```
+
+   Вы должны увидеть:
+   ```
+   namespace/backend-ns unchanged
+   pod/api-server unchanged
+   service/api-service unchanged
+   pod/frontend-app created
+   ```
+
+4. **Наблюдайте за логами:**
+   ```bash
+   kubectl logs frontend-app -n k8squest -f
+   ```
+
+   До исправления (ошибка DNS):
+   ```
+   Calling API:
+   wget: bad address 'api-service'
+   Calling API:
+   wget: bad address 'api-service'
+   ```
+
+   После исправления (успех):
+   ```
+   Calling API:
+   API Response from backend-ns
+   Calling API:
+   API Response from backend-ns
+   ```
+
+5. **Проверьте DNS-разрешение:**
+   ```bash
+   kubectl exec frontend-app -n k8squest -- nslookup api-service.backend-ns.svc.cluster.local
+   ```
+
+   Должно вернуть:
+   ```
+   Server:    10.96.0.10
+   Address:   10.96.0.10:53
+
+   Name:      api-service.backend-ns.svc.cluster.local
+   Address:   10.96.XXX.XXX
+   ```
+
+Почему это работает:
+--------------------
+
+**Короткое имя (api-service):**
+```
+frontend-app находится в namespace: k8squest
+DNS search-домены: k8squest.svc.cluster.local, svc.cluster.local, cluster.local
+
+Пробует разрешить:
+- api-service.k8squest.svc.cluster.local    ❌ (Service не в k8squest)
+- api-service.svc.cluster.local             ❌ (неоднозначно)
+- api-service.cluster.local                 ❌ (не существует)
+- api-service                               ❌ (неверный хост)
+
+Результат: DNS-разрешение ПРОВАЛИЛОСЬ
+```
+
+**FQDN (api-service.backend-ns.svc.cluster.local):**
+```
+Явно указывает DNS:
+- Искать Service: api-service
+- В namespace: backend-ns
+- Тип: svc
+- Домен кластера: cluster.local
+
+DNS напрямую разрешает:
+api-service.backend-ns.svc.cluster.local → 10.96.XXX.XXX ✅
+
+Результат: DNS-разрешение УСПЕШНО
+```
+
+Понимание формата FQDN:
+------------------------
+
+```
+api-service.backend-ns.svc.cluster.local
+    |          |         |       |
+    |          |         |       +-- Домен кластера (по умолчанию: cluster.local)
+    |          |         +---------- «svc» для Service'ов (vs «pod» для Pod'ов)
+    |          +-------------------- Namespace, в котором находится Service
+    +------------------------------- Имя Service'а
+```
+
+**Альтернативные форматы (все работают):**
+
+```bash
+# Полный FQDN (наиболее явный)
+http://api-service.backend-ns.svc.cluster.local
+
+# Короткий FQDN (опускаем домен кластера)
+http://api-service.backend-ns.svc
+
+# Минимальный FQDN (опускаем svc и домен кластера)
+http://api-service.backend-ns
+
+# КОРОТКОЕ ИМЯ (работает только в ТОМ ЖЕ namespace!)
+http://api-service    # Работает, только если Service в k8squest!
+```
+
+Реальный пример:
+----------------
+
+Представьте, что у вас есть:
+- Frontend в namespace: `production`
+- База данных в namespace: `databases`
+- Кэш в namespace: `cache`
+
+```yaml
+# Frontend подключается к базе данных
+DATABASE_URL: "postgresql://postgres-service.databases.svc.cluster.local:5432/mydb"
+
+# Frontend подключается к кэшу
+REDIS_URL: "redis://redis-service.cache.svc.cluster.local:6379"
+
+# Frontend подключается к API в том же namespace
+API_URL: "http://api-service:8080"    # Короткое имя работает (тот же namespace)
+```
+
+Валидация:
+----------
+
+```bash
+./validate.sh
+```
+
+Должно появиться: ✅ VALIDATION PASSED!
+
+---
+Посмотрите solution.yaml для полной рабочей конфигурации.

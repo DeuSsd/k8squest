@@ -1,0 +1,51 @@
+Подсказка 3: Полное решение
+
+Исправление: Создай Role и RoleBinding
+
+Шаг 1: Создай Role
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-reader-role
+  namespace: k8squest
+rules:
+- apiGroups: [""]  # "" = основная API-группа
+  resources: ["pods"]
+  verbs: ["get", "list", "watch"]
+```
+
+Шаг 2: Создай RoleBinding
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pod-reader-binding
+  namespace: k8squest
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pod-reader-role  # Ссылка на Role
+subjects:
+- kind: ServiceAccount
+  name: pod-reader  # Выдать этому ServiceAccount'у
+  namespace: k8squest
+```
+
+Применить:
+```bash
+kubectl delete -f broken.yaml
+kubectl apply -f solution.yaml
+kubectl logs pod-lister -n k8squest
+# Должно показать: "Success! Can list pods"
+```
+
+Проверить права:
+```bash
+kubectl auth can-i list pods \
+  --as=system:serviceaccount:k8squest:pod-reader \
+  -n k8squest
+# Должно вывести: yes
+```
+
+Запомни: Role + RoleBinding = права RBAC!

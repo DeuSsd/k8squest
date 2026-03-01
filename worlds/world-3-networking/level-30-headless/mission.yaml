@@ -2,6 +2,9 @@ id: 30
 title: "StatefulSet DNS Not Working"
 objective: "Fix the broken resources and make the validation pass"
 name: "StatefulSet DNS Not Working"
+name_ru: "DNS StatefulSet не работает"
+description_ru: "Pod'ы StatefulSet не могут общаться между собой по предсказуемым DNS-именам: Service настроен как ClusterIP, а не headless, поэтому per-pod DNS-записи не создаются"
+objective_ru: "Настроить headless Service (clusterIP: None) для обеспечения стабильных DNS-имён Pod'ов StatefulSet"
 difficulty: intermediate
 xp: 250
 xp_reward: 250

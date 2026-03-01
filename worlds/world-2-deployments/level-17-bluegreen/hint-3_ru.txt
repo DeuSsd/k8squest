@@ -1,0 +1,28 @@
+Подсказка к решению:
+
+В blue-green deployment переключение трафика выполняется обновлением selector Service.
+
+Шаги:
+1. Отредактируйте Service:
+   `kubectl edit service app-service -n k8squest`
+
+2. Измените selector с blue на green:
+
+```yaml
+spec:
+  selector:
+    app: myapp
+    version: green  # Изменено с blue на green
+```
+
+3. Сохраните и выйдите.
+
+4. Проверьте, что трафик теперь идёт на green:
+   `kubectl get endpoints app-service -n k8squest`
+
+Теперь вы должны видеть 3 IP-адреса из green Deployment!
+
+5. Протестируйте:
+   `kubectl run -it --rm test --image=busybox --restart=Never -n k8squest -- wget -q -O- app-service`
+
+Должно отображаться "Version GREEN (NEW)"!

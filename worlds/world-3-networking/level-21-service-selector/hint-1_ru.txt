@@ -1,0 +1,9 @@
+Подсказка — Наблюдение:
+
+Проверьте детали Service: `kubectl describe svc backend-service -n k8squest`
+
+Обратите внимание на поле "Endpoints". Оно пустое? Это значит, что ни один Pod не совпадает с selector у Service!
+
+Теперь проверьте метки Pod'а: `kubectl get pod backend-pod -n k8squest --show-labels`
+
+Сравните метки Pod'а с selector Service.

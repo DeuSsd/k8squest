@@ -1,0 +1,81 @@
+# Подсказка 2: Понимание NodeAffinity
+
+## Что такое NodeAffinity?
+
+NodeAffinity позволяет ограничить, на каких узлах могут быть запланированы Pod'ы, основываясь на лейблах узлов.
+
+## Два типа
+
+### 1. Required (Жёсткое ограничение)
+
+```yaml
+requiredDuringSchedulingIgnoredDuringExecution:
+  nodeSelectorTerms:
+  - matchExpressions:
+    - key: accelerator
+      operator: In
+      values:
+      - gpu
+```
+
+**Означает:** Pod ДОЛЖЕН быть запланирован на узле с этим лейблом, иначе — никуда.
+
+### 2. Preferred (Мягкое ограничение)
+
+```yaml
+preferredDuringSchedulingIgnoredDuringExecution:
+- weight: 100
+  preference:
+    matchExpressions:
+    - key: disk-type
+      operator: In
+      values:
+      - ssd
+```
+
+**Означает:** Предпочитать узлы с этим лейблом, но при необходимости запланировать на других.
+
+## Операторы
+
+- **In:** Значение лейбла должно быть в списке
+- **NotIn:** Значение лейбла НЕ должно быть в списке
+- **Exists:** Ключ лейбла должен существовать (любое значение)
+- **DoesNotExist:** Ключ лейбла НЕ должен существовать
+- **Gt:** Числовое значение лейбла больше
+- **Lt:** Числовое значение лейбла меньше
+
+## Текущая проблема
+
+Твой Pod хочет:
+```yaml
+- key: gpu-type  # Узлы не имеют этого ключа
+  values: [nvidia-tesla]  # Или этого значения
+```
+
+Но проверь лейблы узлов:
+```bash
+kubectl get nodes --show-labels
+```
+
+Увидишь лейблы вроде:
+- `kubernetes.io/hostname=kind-control-plane`
+- `node-role.kubernetes.io/control-plane=`
+- Возможно `accelerator=gpu` (если мы его добавим)
+
+## Решение
+
+Вариант 1: Исправь nodeAffinity чтобы соответствовал существующим лейблам
+Вариант 2: Добавь лейблы к узлам чтобы совпадали с affinity
+
+Для этого уровня: **Помечай узел** и используй корректную affinity.
+
+```bash
+# Добавить лейбл к узлу
+kubectl label nodes kind-control-plane accelerator=gpu
+
+# Затем обновить affinity Pod'а для совпадения
+```
+
+---
+
+**Следующая подсказка** показывает полное решение.

@@ -10,3 +10,6 @@ concepts:
   - Container dependencies
   - kubectl describe
   - Init container debugging
+name_ru: "Тупик Init Container"
+description_ru: "Pod завис в состоянии Init, потому что init container никогда не завершается"
+objective_ru: "Исправь init container, чтобы основной container смог запуститься"

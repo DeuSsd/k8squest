@@ -1,5 +1,8 @@
 name: "Session Affinity Missing"
 objective: "Configure sessionAffinity on the Service to maintain user sessions"
+name_ru: "Отсутствует session affinity"
+description_ru: "Stateful приложение случайно теряет пользовательские сессии: Service балансирует запросы между несколькими Pod'ами без привязки клиента к конкретному Pod'у, и сессионные данные теряются"
+objective_ru: "Настроить sessionAffinity: ClientIP на Service для сохранения пользовательских сессий"
 world: 3
 level: 26
 xp: 200

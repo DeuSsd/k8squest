@@ -11,3 +11,6 @@ concepts:
   - kubectl describe
   - Pending status
   - Node capacity
+name_ru: "Проблема зависшего Pod"
+description_ru: "Pod застрял в статусе Pending, потому что запрашивает больше ресурсов, чем есть на ноде"
+objective_ru: "Скорректируй resource requests, чтобы Pod смог быть запланирован"

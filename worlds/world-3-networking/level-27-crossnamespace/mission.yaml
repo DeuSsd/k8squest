@@ -1,5 +1,8 @@
 name: "Cross-namespace Service Communication"
 objective: "Fix cross-namespace service communication using proper DNS FQDN"
+name_ru: "Коммуникация Service'ов между namespace'ами"
+description_ru: "Frontend-приложение в namespace 'k8squest' не может достучаться до API в namespace 'backend-ns': используется короткое имя Service'а вместо полного FQDN"
+objective_ru: "Исправить DNS-имя для обеспечения кросс-неймспейсной коммуникации через корректный FQDN"
 world: 3
 level: 27
 xp: 250

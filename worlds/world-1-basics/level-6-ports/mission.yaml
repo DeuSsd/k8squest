@@ -10,3 +10,6 @@ concepts:
   - Port mapping
   - kubectl port-forward
   - Debugging connectivity
+name_ru: "Хаос из-за несовпадения портов"
+description_ru: "Service перенаправляет трафик на неверный порт container, вызывая сбои соединения"
+objective_ru: "Исправь конфигурацию портов, чтобы Service мог достучаться до container"

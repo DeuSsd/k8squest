@@ -9,3 +9,6 @@ concepts:
   - scaling
   - replicas
   - kubectl scale
+name_ru: "Исправь Deployment"
+description_ru: "Deployment настроен с нулевым количеством реплик"
+objective_ru: "Deployment должен иметь доступные реплики"

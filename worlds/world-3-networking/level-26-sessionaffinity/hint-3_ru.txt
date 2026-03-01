@@ -1,0 +1,160 @@
+Подсказка — Решение:
+
+Полное исправление:
+===================
+
+Вот что именно нужно добавить в broken.yaml:
+
+**Найдите Service:**
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: session-service
+  namespace: k8squest
+spec:
+  selector:
+    app: session-app
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8080
+  # Здесь ничего нет — отсутствует sessionAffinity!
+```
+
+**Добавьте session affinity:**
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: session-service
+  namespace: k8squest
+spec:
+  selector:
+    app: session-app
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8080
+  sessionAffinity: ClientIP           # ✅ ДОБАВЬТЕ ЭТО
+  sessionAffinityConfig:              # ✅ ДОБАВЬТЕ ЭТО (необязательно, но рекомендуется)
+    clientIP:
+      timeoutSeconds: 10800           # ✅ ДОБАВЬТЕ ЭТО (3 часа)
+```
+
+Пошаговые инструкции:
+----------------------
+
+1. **Отредактируйте broken.yaml:**
+   Найдите ресурс Service и добавьте строки sessionAffinity после секции ports.
+
+2. **Примените исправление:**
+   ```bash
+   kubectl apply -f broken.yaml
+   ```
+
+   Вы должны увидеть:
+   ```
+   pod/session-app-1 unchanged
+   pod/session-app-2 unchanged
+   pod/session-app-3 unchanged
+   service/session-service configured
+   pod/client unchanged
+   ```
+
+3. **Проверьте конфигурацию:**
+   ```bash
+   kubectl get service session-service -n k8squest -o yaml
+   ```
+
+   Ищите:
+   ```yaml
+   spec:
+     sessionAffinity: ClientIP
+     sessionAffinityConfig:
+       clientIP:
+         timeoutSeconds: 10800
+   ```
+
+4. **Наблюдайте за логами клиента:**
+   ```bash
+   kubectl logs client -n k8squest --tail=20
+   ```
+
+   До исправления (случайные Pod'ы):
+   ```
+   Request:
+   Session Pod 1
+   Request:
+   Session Pod 3
+   Request:
+   Session Pod 2
+   Request:
+   Session Pod 1
+   ```
+
+   После исправления (привязка к одному Pod'у):
+   ```
+   Request:
+   Session Pod 2
+   Request:
+   Session Pod 2
+   Request:
+   Session Pod 2
+   Request:
+   Session Pod 2
+   ```
+
+5. **Следите за логами в реальном времени:**
+   ```bash
+   kubectl logs client -n k8squest -f
+   ```
+
+   Все ответы должны приходить от ОДНОГО и того же Pod'а. Нажмите Ctrl+C для остановки.
+
+Почему это работает:
+--------------------
+
+**sessionAffinity: ClientIP**
+
+Kubernetes использует исходный IP-адрес клиента для определения, к какому Pod'у направить запрос.
+
+**Процесс:**
+1. Pod клиента имеет IP: 10.244.0.5
+2. Первый запрос: Service случайно выбирает Pod 2
+3. Service создаёт сопоставление: `10.244.0.5 → Pod 2`
+4. Все последующие запросы от 10.244.0.5 идут к Pod 2
+5. Сопоставление сохраняется в течение `timeoutSeconds` (по умолчанию: 10800с / 3 часа)
+
+**Хэш-функция:**
+```
+hash(client_ip) % num_backends = chosen_backend
+```
+
+Один и тот же IP клиента всегда даёт одинаковый хэш → один и тот же Pod.
+
+Понимание timeoutSeconds:
+--------------------------
+
+```yaml
+sessionAffinityConfig:
+  clientIP:
+    timeoutSeconds: 10800  # 3 часа
+```
+
+- **Цель:** Как долго сохранять сопоставление IP → Pod
+- **По умолчанию:** 10800 секунд (3 часа)
+- **Диапазон:** от 1 до 86400 секунд (от 1 секунды до 24 часов)
+- **Поведение:** После истечения таймаута следующий запрос может попасть к другому Pod'у
+
+Валидация:
+----------
+
+```bash
+./validate.sh
+```
+
+Должно появиться: ✅ VALIDATION PASSED!
+
+---
+Посмотрите solution.yaml для полной рабочей конфигурации.

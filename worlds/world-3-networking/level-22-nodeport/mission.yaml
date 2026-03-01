@@ -10,3 +10,7 @@ concepts:
   - external access
   - service types
   - port configuration
+
+name_ru: "NodePort недоступен"
+description_ru: "NodePort Service создан, но доступ снаружи кластера невозможен"
+objective_ru: "Исправить конфигурацию NodePort Service для обеспечения внешнего доступа"

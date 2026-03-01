@@ -1,0 +1,132 @@
+Подсказка — Решение:
+
+Полное исправление:
+
+Вот что именно нужно изменить в broken.yaml:
+
+**Найдите эту секцию:**
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-network-policy
+  namespace: k8squest
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: admin-tool    # Неверная метка
+    ports:
+    - protocol: TCP
+      port: 8080
+```
+
+**Измените её на:**
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-network-policy
+  namespace: k8squest
+spec:
+  podSelector:
+    matchLabels:
+      app: backend
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: frontend      # Верная метка
+    ports:
+    - protocol: TCP
+      port: 8080
+```
+
+**Единственное изменение:**
+Строка `app: admin-tool` → `app: frontend`
+
+Пошаговые инструкции:
+
+1. **Отредактируйте broken.yaml:**
+   Найдите секцию NetworkPolicy и измените метку с `admin-tool` на `frontend`.
+
+2. **Примените исправление:**
+   ```bash
+   kubectl apply -f broken.yaml
+   ```
+
+3. **Проверьте NetworkPolicy:**
+   ```bash
+   kubectl describe networkpolicy backend-network-policy -n k8squest
+   ```
+
+   Должно показать:
+   ```
+   Allowed ingress traffic:
+     To Port: 8080/TCP
+     From:
+       PodSelector: app=frontend
+   ```
+
+4. **Проверьте логи frontend:**
+   ```bash
+   kubectl logs frontend -n k8squest --tail=10
+   ```
+
+   Теперь должно появиться:
+   ```
+   API Response: Success
+   API Response: Success
+   API Response: Success
+   ```
+
+5. **Наблюдайте в реальном времени:**
+   ```bash
+   kubectl logs frontend -n k8squest -f
+   ```
+
+Почему это работает:
+
+**До исправления:**
+- NetworkPolicy: «Разрешать трафик только от Pod'ов с меткой `app: admin-tool`»
+- Frontend имеет метку: `app: frontend`
+- Совпадение? НЕТ → соединение отклонено
+
+**После исправления:**
+- NetworkPolicy: «Разрешать трафик только от Pod'ов с меткой `app: frontend`»
+- Frontend имеет метку: `app: frontend`
+- Совпадение? ДА → соединение разрешено ✅
+
+Тестирование других сценариев:
+
+Попробуйте создать Pod с ДРУГОЙ меткой, чтобы проверить безопасность:
+
+```bash
+kubectl run test-pod -n k8squest --image=busybox:1.36 --labels="app=unauthorized" -- sleep 3600
+
+# Попробуйте подключиться из этого Pod'а
+kubectl exec test-pod -n k8squest -- wget -q -O- http://backend-service:8080 --timeout=3
+```
+
+Должен произойти ТАЙМАУТ, потому что `app: unauthorized` не совпадает с `app: frontend`.
+
+NetworkPolicy работает правильно — разрешает frontend, блокирует остальных!
+
+Валидация:
+
+```bash
+./validate.sh
+```
+
+Должно появиться: ✅ VALIDATION PASSED!
+
+---
+Посмотрите solution.yaml для полной рабочей конфигурации.

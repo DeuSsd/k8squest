@@ -1,0 +1,14 @@
+Подсказка-наблюдение:
+
+Проверьте стратегию rollout Deployment:
+`kubectl get deployment critical-api -n k8squest -o yaml | grep -A 5 strategy`
+
+Посмотрите на `maxUnavailable` и `maxSurge`. Что вы замечаете?
+
+Попробуйте запустить rollout (измените тег image):
+`kubectl set image deployment/critical-api api=hashicorp/http-echo:0.2.3 -n k8squest`
+
+Следите за тем, что происходит с Pod:
+`kubectl get pods -n k8squest -l app=api -w`
+
+Все Pod завершаются одновременно? Это вызовет простой!

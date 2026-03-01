@@ -1,0 +1,185 @@
+Подсказка — Направление:
+
+Проблема обнаружена:
+====================
+
+В ваших Pod'ах ОТСУТСТВУЮТ readiness probe. Без них Kubernetes немедленно добавляет
+Pod'ы в endpoint'ы Service, даже если приложение ещё не готово принимать трафик.
+
+Текущая ситуация:
+-----------------
+
+**Конфигурация Pod'а (broken.yaml):**
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-app-1
+spec:
+  containers:
+  - name: app
+    image: hashicorp/http-echo:0.2.3
+    ports:
+    - containerPort: 8080
+    # ❌ readinessProbe не настроен!
+```
+
+Что происходит:
+---------------
+
+**Без readiness probe:**
+```
+1. Pod создан
+2. Контейнер запускается
+3. Kubernetes немедленно добавляет Pod в endpoint'ы  ❌ (считает его готовым!)
+4. Service начинает отправлять трафик
+5. Приложение всё ещё инициализируется (загрузка конфига, подключение к БД и т.д.)
+6. Запросы падают: «Connection refused» или таймауты
+7. Примерно через 10 секунд приложение завершает инициализацию
+8. Запросы теперь успешны
+```
+
+**Хронология:**
+```
+t=0с:  Pod стартует
+t=1с:  Добавлен в endpoint'ы (БЕЗ проверки готовности!)
+t=2с:  Трафик приходит → ОШИБКА (приложение не готово)
+t=5с:  Трафик приходит → ОШИБКА (всё ещё инициализируется)
+t=10с: Приложение готово
+t=11с: Трафик приходит → УСПЕХ
+```
+
+**Проблема:** Пользователи получают ошибки в 0–10-секундном окне инициализации!
+
+Исправление:
+------------
+
+Добавьте **readiness probe** для проверки готовности приложения прежде, чем
+добавить его в endpoint'ы Service.
+
+```yaml
+spec:
+  containers:
+  - name: app
+    readinessProbe:
+      httpGet:            # Проверяем HTTP-эндпоинт
+        path: /           # Путь для проверки
+        port: 8080        # Порт для проверки
+      initialDelaySeconds: 5   # Ждём 5с перед первой проверкой
+      periodSeconds: 5          # Проверяем каждые 5с
+      failureThreshold: 1       # Провал после 1 неудачной проверки
+```
+
+Как работают readiness probe:
+------------------------------
+
+**С readiness probe:**
+```
+1. Pod создан
+2. Контейнер запускается
+3. Kubernetes ждёт initialDelaySeconds (5с)
+4. Kubernetes запускает readiness probe: HTTP GET http://pod-ip:8080/
+5. Если HTTP 200: Pod помечен READY → добавлен в endpoint'ы ✅
+6. Если HTTP-ошибка: Pod НЕ ready → НЕ в endpoint'ах (трафик не идёт)
+7. Probe запускается каждые periodSeconds (5с)
+8. Pod автоматически добавляется/удаляется из endpoint'ов в зависимости от probe
+```
+
+**Хронология:**
+```
+t=0с:  Pod стартует
+t=1–4с: Kubernetes ждёт (initialDelaySeconds)
+t=5с:  Первая проверка готовности → ПРОВАЛ (приложение ещё запускается)
+t=8с:  Приложение завершает инициализацию
+t=10с: Проверка готовности → УСПЕХ → добавлен в endpoint'ы
+t=11с: Трафик приходит → УСПЕХ ✅
+```
+
+**Результат:** Трафик не отправляется, пока приложение реально не готово!
+
+Типы readiness probe:
+---------------------
+
+**1. HTTP probe (самый распространённый для веб-приложений):**
+```yaml
+readinessProbe:
+  httpGet:
+    path: /health     # Эндпоинт проверки здоровья
+    port: 8080
+```
+
+**2. TCP probe (для не-HTTP сервисов, например баз данных):**
+```yaml
+readinessProbe:
+  tcpSocket:
+    port: 5432        # Пробуем открыть TCP-соединение
+```
+
+**3. Exec probe (выполнить кастомную команду):**
+```yaml
+readinessProbe:
+  exec:
+    command:
+    - cat
+    - /tmp/ready     # Проверяем наличие файла
+```
+
+Параметры конфигурации:
+------------------------
+
+```yaml
+readinessProbe:
+  httpGet:
+    path: /
+    port: 8080
+  initialDelaySeconds: 5    # Ждать перед первой проверкой (время старта приложения)
+  periodSeconds: 5          # Как часто проверять (по умолчанию: 10с)
+  timeoutSeconds: 1         # Таймаут каждой проверки (по умолчанию: 1с)
+  successThreshold: 1       # Последовательных успехов для Ready (по умолчанию: 1)
+  failureThreshold: 1       # Последовательных провалов для Not Ready (по умолчанию: 3)
+```
+
+Что делать:
+-----------
+
+Отредактируйте broken.yaml и добавьте readiness probe в оба Pod'а:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-app-1
+  namespace: k8squest
+  labels:
+    app: web
+spec:
+  containers:
+  - name: app
+    image: hashicorp/http-echo:0.2.3
+    args:
+      - "-text=Pod 1 ready"
+      - "-listen=:8080"
+    ports:
+    - containerPort: 8080
+    readinessProbe:           # ✅ ДОБАВЬТЕ ЭТО
+      httpGet:
+        path: /
+        port: 8080
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      failureThreshold: 1
+```
+
+Затем примените:
+```bash
+kubectl delete pod web-app-1 web-app-2 -n k8squest
+kubectl apply -f broken.yaml
+kubectl get pods -n k8squest -w
+```
+
+Наблюдайте за переходом Pod'ов: Pending → Running (0/1) → Running (1/1)
+
+Переход (0/1) → (1/1) происходит, когда readiness probe успешно завершается!
+
+---
+Читайте hint-3.txt для точного решения.

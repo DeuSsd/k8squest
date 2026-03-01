@@ -1,0 +1,81 @@
+# Подсказка 1: Наблюдение и анализ
+
+Начни с изучения происходящего с Pod'ом:
+
+## Шаг 1: Проверь статус Pod'а
+
+```bash
+kubectl get pod web-app -n k8squest
+```
+
+Обрати внимание на статус. Ты можешь увидеть:
+- `CreateContainerConfigError`
+- `CrashLoopBackOff`
+- Или Pod застрял в статусе `Pending`
+
+## Шаг 2: Изучи события Pod'а
+
+```bash
+kubectl describe pod web-app -n k8squest
+```
+
+Посмотри раздел **Events** внизу. Должна быть ошибка вида:
+```
+Error: container has runAsNonRoot and image will run as root
+```
+
+Это говорит о проблеме: **runAsNonRoot включён, но не указан User ID!**
+
+## Шаг 3: Проверь текущий SecurityContext
+
+```bash
+kubectl get pod web-app -n k8squest -o yaml | grep -A 10 securityContext
+```
+
+Увидишь:
+```yaml
+securityContext:
+  runAsNonRoot: true
+  # Отсутствует: runAsUser
+  # Отсутствует: allowPrivilegeEscalation
+```
+
+## Понимание проблемы
+
+**Что происходит:**
+1. SecurityContext содержит `runAsNonRoot: true`
+2. Это говорит Kubernetes: "Не позволяй контейнеру работать от root"
+3. Но образ nginx по умолчанию запускается от root (UID 0)
+4. `runAsUser` не указан, чтобы это переопределить
+5. Kubernetes отклоняет Pod по соображениям безопасности
+
+**Конфликт:**
+- Политика говорит: "Должен работать без root"
+- Контейнер хочет: "Запуститься от root (по умолчанию)"
+- Результат: Создание Pod'а завершается ошибкой
+
+## Что нужно исправить
+
+Нужно сообщить Kubernetes **какого пользователя без root использовать**.
+
+SecurityContext должен содержать:
+1. Сохранить `runAsNonRoot: true`
+2. Добавить `runAsUser: <ненулевой UID>` (отсутствует!)
+3. Добавить `allowPrivilegeEscalation: false` (отсутствует!)
+
+## Команды для проверки
+
+После исправления:
+```bash
+# Проверить, запустился ли Pod
+kubectl get pod web-app -n k8squest
+
+# Проверить, от какого пользователя работает контейнер
+kubectl exec web-app -n k8squest -- id
+
+# Должно показать: uid=1000 (не uid=0/root)
+```
+
+---
+
+**Следующая подсказка** объяснит поля SecurityContext подробнее.

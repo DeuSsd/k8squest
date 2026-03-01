@@ -1,0 +1,23 @@
+Подсказка к решению:
+
+Установите metrics-server для kind/локальных кластеров:
+
+1. Скачайте манифест metrics-server:
+   `curl -Lo metrics-server.yaml https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml`
+
+2. Для kind/Docker Desktop добавьте флаг `--kubelet-insecure-tls`:
+   `kubectl patch deployment metrics-server -n kube-system --type='json' -p='[{"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--kubelet-insecure-tls"}]' --dry-run=client`
+
+3. ИЛИ проще — примените одной командой:
+   ```bash
+   kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+   kubectl patch deployment metrics-server -n kube-system --type='json' -p='[{"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--kubelet-insecure-tls"}]'
+   ```
+
+4. Дождитесь запуска metrics-server:
+   `kubectl wait --for=condition=available --timeout=60s deployment/metrics-server -n kube-system`
+
+5. Убедитесь, что HPA теперь работает:
+   `kubectl get hpa -n k8squest`
+
+В TARGETS теперь должен отображаться реальный процент CPU!

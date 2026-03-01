@@ -1,5 +1,8 @@
 name: "Service Endpoints Not Updating"
 objective: "Add readiness probes so Service endpoints update correctly"
+name_ru: "Endpoint'ы Service не обновляются"
+description_ru: "Endpoint'ы Service не обновляются при перезапуске Pod'ов: трафик продолжает направляться к неготовым Pod'ам, вызывая ошибки из-за отсутствия readiness probe"
+objective_ru: "Добавить readiness probe в Pod'ы, чтобы endpoint'ы Service обновлялись корректно"
 world: 3
 level: 28
 xp: 200

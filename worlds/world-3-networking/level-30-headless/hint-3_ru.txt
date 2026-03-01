@@ -1,0 +1,203 @@
+Подсказка — Решение:
+
+Вот точное исправление:
+
+Проблема:
+   Ваш Service имеет назначенный ClusterIP (например, 10.96.100.50) — это обычный
+   Service с балансировкой нагрузки. StatefulSet'у нужны headless-сервисы
+   (clusterIP: None) для обеспечения стабильных per-pod DNS-имён.
+
+Решение:
+   Сделайте Service headless, установив clusterIP: None
+
+Полный исправленный YAML:
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k8squest
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-cluster
+  namespace: k8squest
+spec:
+  clusterIP: None  # ✅ КЛЮЧЕВОЕ ИЗМЕНЕНИЕ: Делает Service headless
+  selector:
+    app: web-cluster
+  ports:
+  - port: 80
+    targetPort: 80
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: web
+  namespace: k8squest
+spec:
+  serviceName: web-cluster  # Должно совпадать с именем headless service
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web-cluster
+  template:
+    metadata:
+      labels:
+        app: web-cluster
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.21
+        ports:
+        - containerPort: 80
+          name: web
+
+Как применить:
+
+1. Удалите существующий Service:
+   kubectl delete service web-cluster -n k8squest
+
+2. Примените исправленную конфигурацию:
+   kubectl apply -f solution.yaml
+
+3. Убедитесь, что Service headless:
+   kubectl get service web-cluster -n k8squest
+
+   Результат должен показывать:
+   NAME          TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE
+   web-cluster   ClusterIP   None         <none>        80/TCP    5s
+
+   Обратите внимание: CLUSTER-IP — «None» (headless!)
+
+4. Дождитесь Pod'ов StatefulSet:
+   kubectl get pods -n k8squest -l app=web-cluster -w
+
+   Pod'ы поднимаются по порядку:
+   - web-0 (первым)
+   - web-1 (после готовности web-0)
+   - web-2 (после готовности web-1)
+
+5. Проверьте per-pod DNS-разрешение:
+   # Запустите отладочный Pod
+   kubectl run -it --rm debug --image=busybox:1.28 -n k8squest -- sh
+
+   # Внутри отладочного Pod'а проверьте DNS:
+   nslookup web-0.web-cluster.k8squest.svc.cluster.local
+   nslookup web-1.web-cluster.k8squest.svc.cluster.local
+   nslookup web-2.web-cluster.k8squest.svc.cluster.local
+
+   Каждый должен разрешаться в IP конкретного Pod'а!
+
+Понимание изменения:
+
+ДО (обычный ClusterIP Service):
+┌──────────────────────────────────────────────────────┐
+│  DNS-запрос: web-cluster.k8squest.svc.cluster.local  │
+│      ↓                                               │
+│  Возвращает: 10.96.100.50 (виртуальный ClusterIP)    │
+│      ↓                                               │
+│  Балансировка к случайному Pod'у                     │
+│                                                      │
+│ ❌ Нельзя обратиться к конкретным Pod'ам по имени!  │
+│ DNS-запрос: web-0.web-cluster... → NXDOMAIN (провал)│
+└──────────────────────────────────────────────────────┘
+
+ПОСЛЕ (Headless Service):
+┌──────────────────────────────────────────────────────┐
+│  DNS-запрос: web-0.web-cluster.k8squest.svc...       │
+│      ↓                                               │
+│  Возвращает: 10.244.1.5 (IP Pod'а web-0 напрямую)   │
+│                                                      │
+│  DNS-запрос: web-1.web-cluster.k8squest.svc...       │
+│      ↓                                               │
+│  Возвращает: 10.244.1.6 (IP Pod'а web-1 напрямую)   │
+│                                                      │
+│  DNS-запрос: web-2.web-cluster.k8squest.svc...       │
+│      ↓                                               │
+│  Возвращает: 10.244.1.7 (IP Pod'а web-2 напрямую)   │
+│                                                      │
+│ ✅ Каждый Pod доступен по стабильному DNS-имени!     │
+│                                                      │
+│ Также работает:                                      │
+│  DNS-запрос: web-cluster.k8squest.svc...             │
+│      ↓                                               │
+│  Возвращает: [10.244.1.5, 10.244.1.6, 10.244.1.7]   │
+│  (Все IP Pod'ов, без балансировки)                   │
+└──────────────────────────────────────────────────────┘
+
+Соглашение об именовании DNS для StatefulSet:
+
+Формат: <pod-name>.<service-name>.<namespace>.svc.cluster.local
+
+Примеры:
+- web-0.web-cluster.k8squest.svc.cluster.local → Pod web-0
+- web-1.web-cluster.k8squest.svc.cluster.local → Pod web-1
+- web-2.web-cluster.k8squest.svc.cluster.local → Pod web-2
+
+Короткие формы также работают (внутри одного namespace):
+- web-0.web-cluster → Pod web-0
+- web-1.web-cluster → Pod web-1
+- web-2.web-cluster → Pod web-2
+
+Реальные примеры использования:
+
+**1. MySQL Master-Slave репликация:**
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-service
+spec:
+  clusterIP: None  # Headless для StatefulSet
+  selector:
+    app: mysql
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+spec:
+  serviceName: mysql-service
+  replicas: 3
+  template:
+    spec:
+      containers:
+      - name: mysql
+        env:
+        - name: MYSQL_MASTER_HOST
+          value: mysql-0.mysql-service  # Стабильное имя мастера!
+```
+
+**2. Кластер Kafka:**
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-service
+spec:
+  clusterIP: None
+  selector:
+    app: kafka
+---
+# Broker-0: kafka-0.kafka-service:9092
+# Broker-1: kafka-1.kafka-service:9092
+# Broker-2: kafka-2.kafka-service:9092
+```
+
+**3. MongoDB Replica Set:**
+```yaml
+# rs.initiate с DNS-именами, а не IP:
+rs.initiate({
+  _id: "rs0",
+  members: [
+    { _id: 0, host: "mongodb-0.mongo-service:27017" },
+    { _id: 1, host: "mongodb-1.mongo-service:27017" },
+    { _id: 2, host: "mongodb-2.mongo-service:27017" }
+  ]
+})
+```
+
+Ключевое изменение — всего одна строка: clusterIP: None
+Это единственное, что всё меняет для StatefulSet'ов!

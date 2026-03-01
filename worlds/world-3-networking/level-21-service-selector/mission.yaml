@@ -10,3 +10,7 @@ concepts:
   - service endpoints
   - kubectl describe svc
   - ClusterIP
+
+name_ru: "Несовпадение selector у Service"
+description_ru: "Service существует, но Pod'ы не получают трафик"
+objective_ru: "Исправить Service так, чтобы он направлял трафик к backend Pod'ам"

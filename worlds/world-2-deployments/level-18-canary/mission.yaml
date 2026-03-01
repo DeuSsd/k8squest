@@ -11,3 +11,7 @@ concepts:
   - gradual rollouts
   - A/B testing
   - deployment patterns
+
+name_ru: "Дисбаланс весов canary"
+description_ru: "Canary deployment имеет неправильное соотношение реплик, что делает тестирование неточным"
+objective_ru: "Исправить количество реплик для достижения корректного распределения трафика 90/10 при canary-тестировании"

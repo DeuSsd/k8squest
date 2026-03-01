@@ -1,0 +1,26 @@
+Подсказка к решению:
+
+Вам нужно добавить readiness probe, которая дождётся реальной готовности приложения.
+
+Шаги:
+1. Отредактируйте Deployment:
+   `kubectl edit deployment slow-startup-app -n k8squest`
+
+2. Найдите раздел `livenessProbe` и добавьте `readinessProbe` прямо под ним:
+
+```yaml
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          initialDelaySeconds: 22  # Ждать 20 секунд sleep + 2 секунды буфера
+          periodSeconds: 5
+          successThreshold: 1
+```
+
+3. Сохраните и выйдите. Pod будут пересозданы.
+
+4. Следите за тем, как Pod становятся готовыми:
+   `kubectl get pods -n k8squest -l app=slow-app -w`
+
+Теперь Pod не будут получать трафик, пока они действительно не готовы!

@@ -1,0 +1,10 @@
+Подсказка-направление:
+
+В Events написано: "Liveness probe failed: HTTP probe failed with statuscode: 404"
+
+Это означает, что liveness probe проверяет endpoint, который возвращает 404 (не найден).
+
+Проверьте конфигурацию Deployment:
+`kubectl get deployment api-server -n k8squest -o yaml | grep -A 10 livenessProbe`
+
+Посмотрите на проверяемый `path`. Это правильный health endpoint?

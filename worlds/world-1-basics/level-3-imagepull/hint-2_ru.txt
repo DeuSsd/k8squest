@@ -1,0 +1,7 @@
+Подсказка-направление:
+
+Ошибка показывает "ImagePullBackOff" или "ErrImagePull". Это значит, что Kubernetes не может найти указанный container image.
+
+Проверь имя image и тег в спецификации Pod. Существует ли такой тег image на Docker Hub?
+
+Попробуй: `kubectl get pod web-app -n k8squest -o yaml | grep image:`

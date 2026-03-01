@@ -1,0 +1,9 @@
+Подсказка-наблюдение:
+
+Проверь, какие ресурсы есть в namespace k8squest:
+`kubectl get all -n k8squest`
+
+Теперь проверь namespace default:
+`kubectl get all -n default`
+
+Где находятся Pod client-app и Service backend-service?

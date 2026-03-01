@@ -20,3 +20,10 @@ learning_objectives:
   - Learn when to use ephemeral vs persistent storage
   - Recognize data persistence requirements
   - Choose appropriate volume types
+
+name_ru: "emptyDir теряется при перезапуске"
+description_ru: |
+  Данные продолжают исчезать при перезапуске pod! Приложение использует volume типа emptyDir,
+  который является временным и уничтожается при перезапуске pod. Для persistent-данных
+  нужен PersistentVolumeClaim!
+objective_ru: "Исправь сломанные ресурсы и пройди валидацию"

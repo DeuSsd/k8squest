@@ -1,0 +1,43 @@
+Подсказка к решению:
+
+Преобразуйте Deployment в StatefulSet.
+
+Шаги:
+1. Удалите существующий Deployment:
+   `kubectl delete deployment database -n k8squest`
+
+2. Создайте StatefulSet вместо него:
+   `kubectl apply -f - <<EOF
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: database
+  namespace: k8squest
+spec:
+  serviceName: "database-service"  # Важно!
+  replicas: 3
+  selector:
+    matchLabels:
+      app: database
+  template:
+    metadata:
+      labels:
+        app: database
+    spec:
+      containers:
+      - name: db
+        image: hashicorp/http-echo:latest
+        args:
+          - "-text=Database Pod"
+          - "-listen=:8080"
+        ports:
+        - containerPort: 8080
+EOF`
+
+3. Следите за порядком запуска Pod (0, затем 1, затем 2):
+   `kubectl get pods -n k8squest -l app=database -w`
+
+4. Убедитесь в стабильных именах:
+   `kubectl get pods -n k8squest -l app=database`
+
+Должно отображаться: database-0, database-1, database-2 (без случайных хэшей)!

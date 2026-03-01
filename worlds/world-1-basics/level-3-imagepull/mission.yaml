@@ -10,3 +10,6 @@ concepts:
   - image tags
   - kubectl describe
   - debugging pod failures
+name_ru: "Загадка ImagePullBackOff"
+description_ru: "Pod завис в попытках скачать несуществующий container image"
+objective_ru: "Исправь ссылку на image, чтобы Pod успешно запустился"

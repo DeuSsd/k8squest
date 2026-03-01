@@ -27,3 +27,16 @@ learning_objectives:
   - Configure storage for multi-pod shared access
   - Experience PVC spec immutability (accessModes cannot be edited)
   - Learn delete/recreate workflow for fixing immutable fields
+
+name_ru: "Несоответствие access mode"
+description_ru: |
+  Нескольким pods нужно совместно использовать один storage volume на разных узлах, но хранилище
+  настроено с ReadWriteOnce вместо ReadWriteMany.
+
+  СЦЕНАРИЙ: Этот уровень выполняется на Kind (однонодовый кластер), поэтому все 3 pod
+  будут, по видимости, работать. Однако конфигурация НЕВЕРНА для production multi-node
+  кластеров. Валидация это обнаружит, и ты также узнаешь, что спецификации PVC
+  неизменяемы, когда попытаешься всё исправить!
+
+  Этот уровень учит ДВУМ урокам: (1) правильный выбор access mode, (2) иммутабельность PVC.
+objective_ru: "Исправь сломанные ресурсы и пройди валидацию"

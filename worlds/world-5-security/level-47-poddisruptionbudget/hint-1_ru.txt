@@ -1,0 +1,18 @@
+# Подсказка 1: Проверь статус PDB
+
+```bash
+kubectl get pdb web-pdb -n k8squest
+```
+
+Посмотри на `ALLOWED DISRUPTIONS` — если 0, вывод из эксплуатации заблокирован.
+
+```bash
+kubectl describe pdb web-pdb -n k8squest
+```
+
+Ошибка: `minAvailable (3) > replicas (2)`
+
+PDB требует больше Pod'ов, чем имеет Deployment!
+
+---
+**Следующая подсказка** объясняет PodDisruptionBudget.

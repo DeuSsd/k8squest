@@ -9,3 +9,6 @@ concepts:
   - Application debugging
   - Environment variables
   - Container troubleshooting
+name_ru: "Загадка в логах Pod"
+description_ru: "Pod запущен, но приложение не работает. Проблема видна только в логах"
+objective_ru: "Найди и исправь проблему конфигурации, из-за которой приложение молча падает"

@@ -1,0 +1,25 @@
+Подсказка к решению:
+
+Liveness probe проверяет `/nonexistent-healthz`, которого не существует (ошибка 404).
+
+Сервер nginx успешно отвечает на корневой путь `/`.
+
+Шаги для исправления:
+1. Отредактируйте Deployment:
+   `kubectl edit deployment api-server -n k8squest`
+
+2. Найдите раздел livenessProbe и измените:
+   ```yaml
+   path: /nonexistent-healthz
+   ```
+   на:
+   ```yaml
+   path: /
+   ```
+
+3. Сохраните и выйдите. Deployment автоматически выкатит исправленные Pod.
+
+4. Подождите 30 секунд и проверьте:
+   `kubectl get pods -n k8squest -l app=api`
+
+Pod должны быть Running с низким количеством перезапусков!

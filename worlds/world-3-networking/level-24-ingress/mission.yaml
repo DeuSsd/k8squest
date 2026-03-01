@@ -10,3 +10,7 @@ concepts:
   - Ingress rules
   - Service backend
   - HTTP routing
+
+name_ru: "Несовпадение пути в Ingress"
+description_ru: "Ingress создан, но трафик не доходит до backend Service"
+objective_ru: "Исправить правила путей Ingress для корректной маршрутизации трафика"

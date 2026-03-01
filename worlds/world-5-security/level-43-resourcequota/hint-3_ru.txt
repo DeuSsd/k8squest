@@ -1,0 +1,189 @@
+# Подсказка 3: Полное решение
+
+## Полное исправление
+
+Уменьши запросы ресурсов Pod'а, чтобы они укладывались в квоту namespace:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: resource-hungry-app
+  namespace: k8squest
+spec:
+  containers:
+  - name: app
+    image: nginx:latest
+    resources:
+      requests:
+        cpu: "500m"  # Уменьшено с 2500m до 500m
+        memory: "512Mi"  # Уменьшено с 1Gi до 512Mi
+      limits:
+        cpu: "1"  # Разумный лимит
+        memory: "1Gi"  # Разумный лимит
+```
+
+## Почему именно эти значения?
+
+### Запрос CPU: 500m (0.5 ядра)
+
+- **Квота разрешает:** 2 CPU суммарно
+- **Запрашиваем:** 0.5 CPU
+- **Остаётся:** 1.5 CPU (хватит ещё на 3 подобных Pod'а)
+- **Подходит для:** Веб-приложений, типичных нагрузок
+
+### Запрос памяти: 512Mi
+
+- **Квота разрешает:** 2Gi суммарно
+- **Запрашиваем:** 512Mi (0.5Gi)
+- **Остаётся:** 1.5Gi (хватит ещё на 3 подобных Pod'а)
+- **Подходит для:** Большинства приложений
+
+### Лимиты выше запросов
+
+```yaml
+requests:
+  cpu: "500m"    # Гарантировано
+limits:
+  cpu: "1"       # Может повыситься до двойного значения при наличии ресурсов
+```
+
+Это позволяет:
+- **Гарантировано:** Всегда доступно 0.5 CPU
+- **Burst:** До 1 CPU при наличии свободных ресурсов на узле
+- **Эффективность:** Лучшее использование ресурсов
+
+## Применение исправления
+
+```bash
+# Применить исправленную конфигурацию
+kubectl apply -f solution.yaml
+
+# Следить за статусом Pod'а
+kubectl get pod resource-hungry-app -n k8squest --watch
+
+# Должен перейти: Pending → Running
+
+# Проверить использование квоты
+kubectl describe resourcequota compute-quota -n k8squest
+```
+
+Должно показать:
+```
+Resource         Used   Hard
+--------         ----   ----
+requests.cpu     500m   2       — В пределах квоты!
+requests.memory  512Mi  2Gi     — В пределах квоты!
+```
+
+## Лучшие практики для запросов ресурсов
+
+### 1. Устанавливай реалистичные запросы
+
+```yaml
+# Слишком высоко: расточительно
+requests:
+  cpu: "4"  # Большинству приложений столько не нужно!
+
+# Оптимальный размер
+requests:
+  cpu: "100m"  # Начни с малого, увеличивай при необходимости
+```
+
+### 2. Следи за реальным потреблением
+
+```bash
+# Проверить фактическое потребление Pod'а
+kubectl top pod resource-hungry-app -n k8squest
+```
+
+### 3. Устанавливай лимиты выше запросов
+
+```yaml
+requests:
+  cpu: "500m"  # Гарантировано
+limits:
+  cpu: "1"  # Может повыситься до 2x
+```
+
+### 4. Для памяти limits = requests для стабильности
+
+```yaml
+resources:
+  requests:
+    memory: "512Mi"
+  limits:
+    memory: "512Mi"  # Одинаковое значение предотвращает OOMKilled
+```
+
+### 5. Используй LimitRange для значений по умолчанию
+
+```yaml
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: default-limits
+spec:
+  limits:
+  - default:  # Лимиты по умолчанию
+      cpu: "500m"
+      memory: "512Mi"
+    defaultRequest:  # Запросы по умолчанию
+      cpu: "100m"
+      memory: "128Mi"
+    type: Container
+```
+
+## Ориентировочные значения ресурсов
+
+### Минимальные (sidecar, proxy)
+```yaml
+requests:
+  cpu: "10m"
+  memory: "32Mi"
+```
+
+### Небольшие (простое веб-приложение)
+```yaml
+requests:
+  cpu: "100m"
+  memory: "128Mi"
+```
+
+### Средние (типичное приложение)
+```yaml
+requests:
+  cpu: "500m"
+  memory: "512Mi"
+```
+
+### Большие (база данных, обработка данных)
+```yaml
+requests:
+  cpu: "2"
+  memory: "4Gi"
+```
+
+## Команды для проверки
+
+```bash
+# Проверить, что Pod запущен
+kubectl get pod resource-hungry-app -n k8squest
+
+# Проверить запросы ресурсов
+kubectl describe pod resource-hungry-app -n k8squest | grep -A 6 "Requests"
+
+# Проверить использование квоты
+kubectl describe resourcequota compute-quota -n k8squest
+
+# Проверить реальное потребление (требует metrics-server)
+kubectl top pod resource-hungry-app -n k8squest
+```
+
+---
+
+**Запусти скрипт валидации** для проверки правильности конфигурации!
+
+```bash
+./validate.sh
+```

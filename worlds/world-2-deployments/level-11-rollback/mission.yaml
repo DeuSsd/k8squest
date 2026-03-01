@@ -11,3 +11,7 @@ concepts:
   - kubectl rollout
   - deployment history
   - image versioning
+
+name_ru: "Обновление Deployment зависло"
+description_ru: "Rolling update завершился неудачей, так как новый container image не существует"
+objective_ru: "Откатить Deployment к предыдущей рабочей версии"

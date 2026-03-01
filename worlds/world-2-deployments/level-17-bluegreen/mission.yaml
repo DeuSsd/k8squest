@@ -11,3 +11,7 @@ concepts:
   - traffic switching
   - deployment strategies
   - zero-downtime switchover
+
+name_ru: "Blue-Green деплой пошёл не так"
+description_ru: "Service указывает на старую версию, пользователи не видят новый Deployment"
+objective_ru: "Обновить selector Service, чтобы направить трафик на новый blue-green Deployment"

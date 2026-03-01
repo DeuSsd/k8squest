@@ -11,3 +11,7 @@ concepts:
   - pod startup
   - HTTP probes
   - liveness vs readiness
+
+name_ru: "Трафик на неготовые Pod"
+description_ru: "Pod получают трафик до того, как готовы к работе, что вызывает у пользователей ошибки 502"
+objective_ru: "Добавить readiness probe, чтобы предотвратить попадание трафика на Pod слишком рано"

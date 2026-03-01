@@ -1,0 +1,24 @@
+Подсказка — Решение:
+
+Отредактируйте Service, чтобы добавить явный NodePort:
+
+```bash
+kubectl edit svc web-nodeport -n k8squest
+```
+
+Или удалите и пересоздайте:
+```bash
+kubectl delete svc web-nodeport -n k8squest
+kubectl apply -f solution.yaml -n k8squest
+```
+
+Добавьте в секцию ports:
+```yaml
+ports:
+- protocol: TCP
+  port: 80
+  targetPort: 80
+  nodePort: 30080  # Добавьте эту строку!
+```
+
+Допустимый диапазон NodePort: 30000–32767

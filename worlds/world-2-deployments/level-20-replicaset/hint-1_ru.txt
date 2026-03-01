@@ -1,0 +1,16 @@
+Подсказка-наблюдение:
+
+Проверьте существующие ресурсы:
+`kubectl get deployments,replicasets -n k8squest`
+
+Вы видите отдельный ReplicaSet (web-app-rs) без Deployment?
+
+Попробуйте обновить image:
+`kubectl set image replicaset/web-app-rs web=hashicorp/http-echo:latest -n k8squest`
+
+Проверьте Pod:
+`kubectl get pods -n k8squest -l app=webapp`
+
+Обновление сработало? Спойлер: ReplicaSet был обновлён, но СУЩЕСТВУЮЩИЕ Pod не изменились!
+
+ReplicaSet не выполняет rolling update — вам пришлось бы вручную удалять Pod или создавать новый ReplicaSet.

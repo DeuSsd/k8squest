@@ -1,0 +1,7 @@
+Подсказка-наблюдение:
+
+Проверь статус Pod: `kubectl get pod hungry-app -n k8squest`
+
+Ты увидишь, что он завис в состоянии "Pending". Выполни `kubectl describe pod hungry-app -n k8squest` и посмотри раздел Events.
+
+Какое сообщение ты видишь о планировании?

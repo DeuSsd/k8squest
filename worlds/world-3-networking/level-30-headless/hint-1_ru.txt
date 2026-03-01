@@ -1,0 +1,50 @@
+Подсказка — Наблюдение:
+
+Давайте разберёмся, почему Pod'ы StatefulSet не могут достучаться друг до друга по имени:
+
+1. Проверьте Pod'ы StatefulSet:
+   kubectl get pods -n k8squest -l app=web-cluster
+
+   Обратите внимание на предсказуемые имена:
+   - web-0
+   - web-1
+   - web-2
+
+2. Проверьте Service:
+   kubectl get service web-cluster -n k8squest
+
+   Посмотрите на столбец CLUSTER-IP — что вы видите?
+
+3. Изучите детали Service:
+   kubectl get service web-cluster -n k8squest -o yaml
+
+   Посмотрите на поле spec.clusterIP — какое у него значение?
+
+4. Попробуйте DNS-разрешение из Pod'а:
+   kubectl run -it --rm debug --image=busybox:1.28 -n k8squest -- sh
+
+   Внутри Pod'а попробуйте:
+   nslookup web-0.web-cluster.k8squest.svc.cluster.local
+
+   Работает?
+
+5. Сравните с DNS Service'а:
+   nslookup web-cluster.k8squest.svc.cluster.local
+
+   Это, вероятно, работает, но идёт к случайному Pod'у!
+
+Ключевое наблюдение:
+   StatefulSet'у нужно, чтобы у каждого Pod'а было стабильное DNS-имя:
+   - web-0.web-cluster.k8squest.svc.cluster.local
+   - web-1.web-cluster.k8squest.svc.cluster.local
+   - web-2.web-cluster.k8squest.svc.cluster.local
+
+   Но обычные ClusterIP Service'ы дают только:
+   - web-cluster.k8squest.svc.cluster.local → случайный Pod
+
+Вопросы для размышления:
+   - Какой тип Service предоставляет per-pod DNS?
+   - Что означает «headless service»?
+   - Какое значение у spec.clusterIP в headless service?
+
+Конфигурация Service — ключ к решению!

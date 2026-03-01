@@ -1,0 +1,128 @@
+Подсказка — Направление:
+
+Проблема обнаружена:
+====================
+
+Frontend использует КОРОТКОЕ имя Service'а, которое работает только внутри одного
+namespace. Поскольку backend Service находится в ДРУГОМ namespace, DNS-разрешение
+завершается неудачей.
+
+Текущая ситуация:
+-----------------
+
+**Pod frontend (в namespace k8squest):**
+```yaml
+command:
+  - 'sh'
+  - '-c'
+  - 'wget -q -O- http://api-service'    # ❌ КОРОТКОЕ ИМЯ!
+```
+
+**Backend Service (в namespace backend-ns):**
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-service
+  namespace: backend-ns    # Другой namespace!
+```
+
+Что происходит:
+---------------
+
+1. **Порядок DNS-поиска:**
+   Когда вы используете короткое имя «api-service», Kubernetes DNS пробует:
+
+   ```
+   1. api-service.k8squest.svc.cluster.local      ❌ Не найдено (не тот namespace)
+   2. api-service.svc.cluster.local               ❌ Не найдено (неоднозначно)
+   3. api-service.cluster.local                   ❌ Не найдено
+   4. api-service                                 ❌ Не найдено
+   ```
+
+   Результат: «could not resolve host: api-service»
+
+2. **Почему короткие имена не работают:**
+   - Короткие имена привязаны к namespace
+   - Kubernetes DNS ищет только в ТЕКУЩЕМ namespace
+   - Frontend в k8squest → ищет api-service в k8squest
+   - api-service реально в backend-ns → не найдено!
+
+Исправление:
+------------
+
+Используйте **полное доменное имя (FQDN)**, включающее namespace:
+
+```
+http://api-service.backend-ns.svc.cluster.local
+```
+
+Формат Kubernetes DNS:
+----------------------
+
+```
+<service-name>.<namespace>.svc.cluster.local
+     |              |        |       |
+     |              |        |       +-- Домен кластера (обычно "cluster.local")
+     |              |        +---------- Поддомен Service'ов
+     |              +------------------- Namespace
+     +---------------------------------- Имя Service'а
+```
+
+**Примеры:**
+
+```yaml
+# Тот же namespace (k8squest → k8squest)
+http://my-service                           ✅ Работает
+
+# Кросс-неймспейсный (k8squest → backend-ns)
+http://api-service                          ❌ Не работает
+http://api-service.backend-ns               ✅ Работает (короткий FQDN)
+http://api-service.backend-ns.svc           ✅ Работает
+http://api-service.backend-ns.svc.cluster.local  ✅ Работает (полный FQDN)
+```
+
+**Лучшая практика:** Используйте полный FQDN для ясности и чтобы избежать проблем
+при кастомизации домена кластера.
+
+Что делать:
+-----------
+
+Отредактируйте broken.yaml и измените команду Pod'а frontend:
+
+**С:**
+```yaml
+command: ['sh', '-c', 'wget -q -O- http://api-service']
+```
+
+**На:**
+```yaml
+command: ['sh', '-c', 'wget -q -O- http://api-service.backend-ns.svc.cluster.local']
+```
+
+Затем примените:
+```bash
+kubectl delete pod frontend-app -n k8squest
+kubectl apply -f broken.yaml
+kubectl logs frontend-app -n k8squest -f
+```
+
+Вы должны увидеть «API Response from backend-ns» вместо DNS-ошибок!
+
+Тестирование DNS-разрешения:
+-----------------------------
+
+Вы можете вручную проверить DNS-разрешение:
+
+```bash
+# Тест короткого имени (не сработает)
+kubectl exec frontend-app -n k8squest -- nslookup api-service
+
+# Тест FQDN (сработает)
+kubectl exec frontend-app -n k8squest -- nslookup api-service.backend-ns.svc.cluster.local
+```
+
+FQDN должен вернуть IP Service'а.
+
+---
+Читайте hint-3.txt для точного решения.

@@ -20,3 +20,10 @@ learning_objectives:
   - Learn difference between Delete and Retain
   - Prevent accidental data loss
   - Configure appropriate retention policies
+
+name_ru: "Потеря данных из-за reclaim policy"
+description_ru: |
+  Важные данные были потеряны при удалении PVC! У PV была reclaim policy "Delete",
+  поэтому при удалении claim все данные были уничтожены. Для production-данных
+  нужна более безопасная политика!
+objective_ru: "Исправь сломанные ресурсы и пройди валидацию"

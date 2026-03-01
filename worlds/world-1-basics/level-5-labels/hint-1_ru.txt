@@ -1,0 +1,9 @@
+Подсказка-наблюдение:
+
+Сначала проверь, запущен ли Pod: `kubectl get pod backend-app -n k8squest`
+
+Затем проверь Service: `kubectl get service backend-service -n k8squest`
+
+Наконец, проверь, нашёл ли Service какие-либо Pod: `kubectl get endpoints backend-service -n k8squest`
+
+Видишь ли ты какие-нибудь endpoints (IP-адреса)? Если нет — Service не связан с Pod.

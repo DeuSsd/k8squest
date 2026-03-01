@@ -26,3 +26,15 @@ learning_objectives:
   - Configure tolerations correctly
   - Differentiate NoSchedule, PreferNoSchedule, NoExecute
   - Debug taint-related scheduling failures
+
+name_ru: "Taints и Tolerations: NoSchedule"
+description_ru: |
+  Pod'ы приложения не планируются! Узлы помечены taint'ами для выделенных нагрузок.
+
+  Все узлы имеют taint "dedicated=gpu:NoSchedule" для резервирования под GPU-нагрузки.
+  У обычного приложения нет подходящего toleration.
+
+  Ошибка: "0/3 nodes are available: 3 node(s) had untolerated taint"
+
+  Твоя задача: Добавить tolerations, чтобы разрешить планирование на помеченных узлах.
+objective_ru: "Исправь сломанные ресурсы и добейся прохождения валидации"

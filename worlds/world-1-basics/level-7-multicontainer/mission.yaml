@@ -10,3 +10,6 @@ concepts:
   - Container dependencies
   - kubectl logs with container selection
   - Pod lifecycle
+name_ru: "Диверсия Sidecar"
+description_ru: "Multi-container Pod, в котором sidecar container постоянно падает"
+objective_ru: "Исправь sidecar container, чтобы весь Pod работал успешно"

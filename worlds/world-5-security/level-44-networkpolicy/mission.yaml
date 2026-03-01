@@ -27,3 +27,16 @@ learning_objectives:
   - Configure pod selectors and namespace selectors
   - Allow specific ports while blocking others
   - Debug network connectivity issues
+
+name_ru: "NetworkPolicy: Трафик заблокирован"
+description_ru: |
+  Команда безопасности внедрила NetworkPolicy, которая оказалась СЛИШКОМ ограничительной!
+
+  Backend-Pod не может взаимодействовать с базой данных, а frontend не может
+  достучаться до backend. Весь трафик заблокирован сетевыми политиками.
+
+  Ошибка: Connection refused, timeout между сервисами.
+
+  Твоя задача: Исправить NetworkPolicy, чтобы разрешить необходимый трафик
+  при сохранении безопасности.
+objective_ru: "Исправь сломанные ресурсы и добейся прохождения валидации"

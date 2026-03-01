@@ -1,0 +1,19 @@
+Подсказка-наблюдение:
+
+Проверьте текущий тип ресурса:
+`kubectl get deployments,statefulsets -n k8squest`
+
+Это Deployment или StatefulSet?
+
+Проверьте имена Pod:
+`kubectl get pods -n k8squest -l app=database`
+
+Pod Deployment имеют случайные имена вида: database-7d8f9c-abc12
+Pod StatefulSet имеют стабильные имена вида: database-0, database-1, database-2
+
+Для stateful-приложений (базы данных, очереди сообщений) нужны стабильные идентификаторы!
+
+Попробуйте удалить Pod:
+`kubectl delete pod <pod-name> -n k8squest`
+
+Следите за пересозданием — получает ли он то же самое имя?

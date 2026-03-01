@@ -27,3 +27,16 @@ learning_objectives:
   - Configure runAsNonRoot and runAsUser
   - Prevent privilege escalation
   - Apply security best practices
+
+name_ru: "SecurityContext: Повышение привилегий"
+description_ru: |
+  Сканер безопасности обнаружил критическую уязвимость: контейнеры работают от root!
+
+  Веб-приложение развёрнуто, но политика безопасности требует:
+  1. Контейнер должен работать от пользователя без прав root
+  2. Повышение привилегий должно быть отключено
+
+  Pod постоянно падает с ошибкой "container has runAsNonRoot and image will run as root"
+
+  Твоя задача: Настроить SecurityContext для безопасного запуска контейнеров без root.
+objective_ru: "Исправь сломанные ресурсы и добейся прохождения валидации"

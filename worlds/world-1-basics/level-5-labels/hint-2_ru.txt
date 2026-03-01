@@ -1,0 +1,11 @@
+Подсказка-направление:
+
+Service находит Pod с помощью **label selectors**. Selector у Service должен совпадать с labels у Pod.
+
+Проверь selector у Service:
+`kubectl get service backend-service -n k8squest -o yaml | grep -A 3 selector:`
+
+Проверь labels у Pod:
+`kubectl get pod backend-app -n k8squest --show-labels`
+
+Совпадают ли labels? Найди несовпадение!

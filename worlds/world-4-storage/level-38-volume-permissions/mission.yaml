@@ -21,3 +21,10 @@ learning_objectives:
   - Learn to configure fsGroup and runAsUser
   - Debug permission issues in containers
   - Properly configure security contexts
+
+name_ru: "Отказ в доступе к volume"
+description_ru: |
+  Pod падает с ошибками "Permission denied" при попытке записи в смонтированный volume.
+  Права доступа к файловой системе не совпадают с пользователем, от имени которого
+  запускается контейнер!
+objective_ru: "Исправь сломанные ресурсы и пройди валидацию"

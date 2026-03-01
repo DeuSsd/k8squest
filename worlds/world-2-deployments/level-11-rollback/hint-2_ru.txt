@@ -1,0 +1,12 @@
+Подсказка-направление:
+
+Deployment завис, потому что новый image не существует. Проверьте:
+
+`kubectl describe deployment web-app -n k8squest`
+
+Посмотрите раздел Events. Вы увидите ошибки ImagePullBackOff.
+
+Проверьте историю rollout:
+`kubectl rollout history deployment/web-app -n k8squest`
+
+Вы можете откатиться к предыдущей версии!

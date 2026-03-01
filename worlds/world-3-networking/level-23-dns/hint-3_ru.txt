@@ -1,0 +1,27 @@
+Подсказка — Решение:
+
+Исправьте Pod клиента, чтобы он использовал правильное имя Service:
+
+```bash
+kubectl delete pod app-client -n k8squest
+kubectl apply -f solution.yaml -n k8squest
+```
+
+Или отредактируйте broken.yaml и измените:
+```yaml
+args:
+- |
+  pg_isready -h database -p 5432  # Неверно
+```
+
+На:
+```yaml
+args:
+- |
+  pg_isready -h database-service -p 5432  # Верно!
+```
+
+Затем пересоздайте Pod. Проверьте логи, чтобы убедиться в успешном подключении:
+```bash
+kubectl logs app-client -n k8squest
+```

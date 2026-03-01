@@ -11,3 +11,7 @@ concepts:
   - HTTP probes
   - probe configuration
   - restart policies
+
+name_ru: "Цикл перезапусков"
+description_ru: "Pod постоянно перезапускаются, потому что liveness probe проверяет неправильный endpoint"
+objective_ru: "Исправить конфигурацию liveness probe, чтобы Pod оставались запущенными"

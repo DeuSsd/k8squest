@@ -1,0 +1,1 @@
+Pod продолжает падать. Используй `kubectl describe pod nginx-broken -n k8squest`, чтобы посмотреть раздел Events. Ищи сообщения об ошибках.

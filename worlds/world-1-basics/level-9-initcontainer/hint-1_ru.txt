@@ -1,0 +1,8 @@
+Подсказка-наблюдение:
+
+Проверь статус Pod: `kubectl get pod web-with-init -n k8squest`
+
+В колонке STATUS показывается "Init:0/1" — это значит, init container ещё не завершился.
+
+Выполни `kubectl describe pod web-with-init -n k8squest` и посмотри раздел Init Containers.
+Проверь логи: `kubectl logs web-with-init -c wait-for-service -n k8squest`

@@ -9,3 +9,6 @@ concepts:
   - kubectl describe
   - CrashLoopBackOff
   - container commands
+name_ru: "Исправь падающий Pod"
+description_ru: "Pod падает из-за неверной команды"
+objective_ru: "Pod должен быть в состоянии Running"

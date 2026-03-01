@@ -27,3 +27,16 @@ learning_objectives:
   - Configure resource requests/limits properly
   - Balance quotas with application needs
   - Debug quota-related scheduling failures
+
+name_ru: "ResourceQuota: Квота исчерпана"
+description_ru: |
+  Production namespace достиг лимита ResourceQuota!
+
+  Команда платформы установила квоты, чтобы предотвратить бесконтрольное потребление ресурсов,
+  но теперь легитимные рабочие нагрузки не могут запуститься. Pod'ы застряли в статусе Pending.
+
+  Ошибка: "exceeded quota: compute-quota, requested: requests.cpu=2"
+
+  Твоя задача: Исправить запросы ресурсов, чтобы они укладывались в лимиты квоты,
+  либо скорректировать квоты в соответствии с потребностями production-нагрузок.
+objective_ru: "Исправь сломанные ресурсы и добейся прохождения валидации"

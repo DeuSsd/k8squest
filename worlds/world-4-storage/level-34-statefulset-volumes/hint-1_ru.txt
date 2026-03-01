@@ -1,0 +1,32 @@
+ПОДСКАЗКА 1: Наблюдаем за проблемой
+
+Давай изучим проблему хранилища в StatefulSet:
+
+1. Проверь StatefulSet:
+   kubectl get statefulset postgres-cluster -n k8squest
+   kubectl describe statefulset postgres-cluster -n k8squest
+
+   Сколько реплик?
+
+2. Проверь pod:
+   kubectl get pods -n k8squest -l app=postgres
+
+   Все ли pod работают?
+
+3. Проверь PVCs:
+   kubectl get pvc -n k8squest
+
+   Сколько PVCs существует? Один или несколько?
+
+4. Посмотри на спецификацию StatefulSet:
+   kubectl get statefulset postgres-cluster -n k8squest -o yaml | grep -A 10 volumes
+
+   Определены ли volumeClaimTemplates?
+
+Ключевое наблюдение:
+Все pod пытаются использовать ОДИН PVC вместо того, чтобы каждый имел свой!
+
+Вопросы для размышления:
+- Должны ли pod баз данных использовать одно хранилище?
+- Что такое volumeClaimTemplates?
+- Как StatefulSet обеспечивает per-pod хранилище?

@@ -1,0 +1,9 @@
+Подсказка — почти решение:
+
+Тег image "nonexistent-tag-xyz-123" не существует. Нужно заменить его на корректный тег.
+
+Шаги для исправления:
+1. Удали сломанный Pod: `kubectl delete pod web-app -n k8squest`
+2. Отредактируй broken.yaml и измени image на: nginx:latest
+3. Примени: `kubectl apply -f broken.yaml`
+4. Проверь: `kubectl get pod web-app -n k8squest`

@@ -26,3 +26,15 @@ learning_objectives:
   - Configure nodeAffinity selectors correctly
   - Match node label keys and values
   - Debug scheduling failures
+
+name_ru: "Node Affinity: Несоответствие при планировании"
+description_ru: |
+  GPU-нагрузка не планируется! Pod застрял в статусе Pending.
+
+  Pod имеет требование nodeAffinity для GPU-узлов, но правило affinity
+  не совпадает ни с одним узлом в кластере.
+
+  Ошибка: "0/3 nodes are available: 3 node(s) didn't match Pod's node affinity"
+
+  Твоя задача: Исправить nodeAffinity selector, чтобы он совпадал с реальными лейблами узлов.
+objective_ru: "Исправь сломанные ресурсы и добейся прохождения валидации"

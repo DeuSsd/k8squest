@@ -1,0 +1,53 @@
+ПОДСКАЗКА 3: Полное решение
+
+Исправление: замени emptyDir на PersistentVolumeClaim
+
+Шаг 1: Создай PVC
+```yaml
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-data
+  namespace: k8squest
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+```
+
+Шаг 2: Обнови Pod, чтобы он использовал PVC
+```yaml
+apiVersion: v1
+kind: Pod
+spec:
+  volumes:
+  - name: data
+    persistentVolumeClaim:  # Изменено с emptyDir
+      claimName: app-data
+```
+
+Применяем:
+```bash
+kubectl delete -f broken.yaml
+kubectl apply -f solution.yaml
+
+# Записываем данные
+kubectl exec data-app -n k8squest -- sh -c 'echo "persistent data" > /data/test.txt'
+
+# Перезапускаем pod
+kubectl delete pod data-app -n k8squest
+kubectl apply -f solution.yaml
+
+# Проверяем, что данные на месте!
+kubectl exec data-app -n k8squest -- cat /data/test.txt
+# Должно показать "persistent data" — пережили перезапуск!
+```
+
+Помни:
+- emptyDir = временный, привязан к жизненному циклу pod
+- PVC = постоянный, независим от жизненного цикла pod
+
+Выбирай PVC, когда данные должны сохраняться!

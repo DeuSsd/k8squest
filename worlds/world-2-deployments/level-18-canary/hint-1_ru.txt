@@ -1,0 +1,16 @@
+Подсказка-наблюдение:
+
+Проверьте Deployment:
+`kubectl get deployments -n k8squest`
+
+Смотрите на столбец READY. Сколько stable Pod? Сколько canary Pod?
+
+Проверьте endpoints Service:
+`kubectl get endpoints app-service -n k8squest`
+
+Подсчитайте IP-адреса — они показывают ВСЕ Pod, получающие трафик (и stable, и canary).
+
+Проверьте распределение трафика:
+`for i in {1..20}; do kubectl run -it --rm test-$i --image=busybox --restart=Never -n k8squest -- wget -q -O- app-service; done`
+
+Подсчитайте, сколько раз вы видите "Stable" vs "Canary". Это близко к 50/50? Это неправильно для canary!

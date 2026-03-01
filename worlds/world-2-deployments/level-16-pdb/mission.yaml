@@ -11,3 +11,7 @@ concepts:
   - node maintenance
   - pod eviction
   - cluster upgrades
+
+name_ru: "PDB блокирует все вытеснения"
+description_ru: "PodDisruptionBudget слишком ограничителен: блокирует drain нод и обновления"
+objective_ru: "Исправить PDB, чтобы разрешить безопасное вытеснение Pod при сохранении доступности"

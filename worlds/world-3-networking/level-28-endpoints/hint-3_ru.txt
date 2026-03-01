@@ -1,0 +1,222 @@
+Подсказка — Решение:
+
+Полное исправление:
+===================
+
+Вот что именно нужно добавить в оба Pod'а в broken.yaml:
+
+**Pod web-app-1:**
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-app-1
+  namespace: k8squest
+  labels:
+    app: web
+spec:
+  containers:
+  - name: app
+    image: hashicorp/http-echo:0.2.3
+    args:
+      - "-text=Pod 1 ready"
+      - "-listen=:8080"
+    ports:
+    - containerPort: 8080
+    readinessProbe:           # ✅ ДОБАВЬТЕ ЭТИ СТРОКИ
+      httpGet:
+        path: /
+        port: 8080
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      failureThreshold: 1
+```
+
+**Pod web-app-2:**
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-app-2
+  namespace: k8squest
+  labels:
+    app: web
+spec:
+  containers:
+  - name: app
+    image: hashicorp/http-echo:0.2.3
+    args:
+      - "-text=Pod 2 ready"
+      - "-listen=:8080"
+    ports:
+    - containerPort: 8080
+    readinessProbe:           # ✅ ДОБАВЬТЕ ЭТИ СТРОКИ
+      httpGet:
+        path: /
+        port: 8080
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      failureThreshold: 1
+```
+
+Пошаговые инструкции:
+----------------------
+
+1. **Отредактируйте broken.yaml:**
+   Добавьте секцию readinessProbe в оба контейнера web-app-1 и web-app-2.
+
+2. **Удалите старые Pod'ы:**
+   ```bash
+   kubectl delete pod web-app-1 web-app-2 -n k8squest
+   ```
+
+3. **Примените исправленную конфигурацию:**
+   ```bash
+   kubectl apply -f broken.yaml
+   ```
+
+   Вы должны увидеть:
+   ```
+   pod/web-app-1 created
+   pod/web-app-2 created
+   service/web-service unchanged
+   pod/client unchanged
+   ```
+
+4. **Наблюдайте за готовностью Pod'ов:**
+   ```bash
+   kubectl get pods -n k8squest -l app=web -w
+   ```
+
+   Вы увидите:
+   ```
+   NAME         READY   STATUS    RESTARTS   AGE
+   web-app-1    0/1     Pending   0          0s
+   web-app-1    0/1     ContainerCreating   0          0s
+   web-app-1    0/1     Running   0          2s     ← Контейнер запустился
+   web-app-1    1/1     Running   0          7s     ← Readiness probe успешно!
+
+   web-app-2    0/1     Pending   0          0s
+   web-app-2    0/1     ContainerCreating   0          0s
+   web-app-2    0/1     Running   0          2s
+   web-app-2    1/1     Running   0          7s     ← Готов!
+   ```
+
+   Переход 0/1 → 1/1 происходит, когда readiness probe завершается успешно.
+
+5. **Проверьте endpoint'ы Service:**
+   ```bash
+   kubectl get endpoints web-service -n k8squest
+   ```
+
+   До готовности (0/1):
+   ```
+   NAME          ENDPOINTS   AGE
+   web-service   <none>      10s
+   ```
+
+   После готовности (1/1):
+   ```
+   NAME          ENDPOINTS                     AGE
+   web-service   10.244.0.5:8080,10.244.0.6:8080   15s
+   ```
+
+   Pod'ы добавляются в endpoint'ы только ПОСЛЕ успешного завершения readiness probe!
+
+6. **Убедитесь, что readiness probe работает:**
+   ```bash
+   kubectl describe pod web-app-1 -n k8squest
+   ```
+
+   Ищите:
+   ```
+   Readiness: http-get http://:8080/ delay=5s timeout=1s period=5s #success=1 #failure=1
+   ```
+
+Почему это работает:
+--------------------
+
+**Отличие readiness probe от liveness probe:**
+
+```yaml
+# Readiness probe: "Приложение готово принимать трафик?"
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+```
+- Провал → убрать из endpoint'ов Service (трафик не идёт)
+- Успех → добавить в endpoint'ы Service (трафик идёт)
+- НЕ перезапускает Pod
+
+```yaml
+# Liveness probe: "Приложение ещё живо/здорово?"
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+```
+- Провал → перезапустить Pod (приложение зависло/застопорилось)
+- Успех → Pod продолжает работать
+- НЕ влияет на endpoint'ы Service
+
+**Лучшая практика: используйте оба!**
+```yaml
+containers:
+- name: app
+  readinessProbe:     # Готов принимать трафик?
+    httpGet:
+      path: /ready
+      port: 8080
+    initialDelaySeconds: 5
+    periodSeconds: 5
+
+  livenessProbe:      # Ещё жив?
+    httpGet:
+      path: /health
+      port: 8080
+    initialDelaySeconds: 15   # Ждать дольше, чем readiness
+    periodSeconds: 10         # Проверять реже
+```
+
+Типичные паттерны readiness probe:
+-----------------------------------
+
+**Паттерн 1: Проверка подключения к БД**
+```yaml
+readinessProbe:
+  exec:
+    command:
+    - /bin/sh
+    - -c
+    - "psql -h localhost -U user -d mydb -c 'SELECT 1' > /dev/null 2>&1"
+```
+
+**Паттерн 2: Проверка зависимостей**
+```yaml
+readinessProbe:
+  httpGet:
+    path: /ready    # Проверяет доступность зависимостей (БД, кэш, API)
+    port: 8080
+```
+
+**Паттерн 3: Прогрев кэша**
+```yaml
+readinessProbe:
+  exec:
+    command:
+    - cat
+    - /tmp/cache-ready    # Приложение создаёт этот файл после загрузки кэша
+```
+
+Валидация:
+----------
+
+```bash
+./validate.sh
+```
+
+Должно появиться: ✅ VALIDATION PASSED!
+
+---
+Посмотрите solution.yaml для полной рабочей конфигурации.

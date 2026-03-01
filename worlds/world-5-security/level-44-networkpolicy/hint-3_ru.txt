@@ -1,0 +1,164 @@
+# Подсказка 3: Полное решение
+
+## Полное исправление
+
+Замени политику deny-all двумя конкретными политиками:
+
+### 1. Политика Ingress для базы данных
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-database-ingress
+  namespace: k8squest
+spec:
+  podSelector:
+    matchLabels:
+      app: database  # Применить к Pod'у базы данных
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: backend  # Разрешить только от Pod'ов backend
+    ports:
+    - protocol: TCP
+      port: 5432  # Порт PostgreSQL
+```
+
+**Что делает:**
+- Применяется к Pod'ам с лейблом `app=database`
+- Разрешает входящий (ingress) трафик
+- Только от Pod'ов с лейблом `app=backend`
+- Только на порту 5432 (PostgreSQL)
+- Всё остальное блокирует
+
+### 2. Политика Egress для backend
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-backend-egress
+  namespace: k8squest
+spec:
+  podSelector:
+    matchLabels:
+      app: backend  # Применить к Pod'у backend
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: database  # Разрешить к Pod'ам базы данных
+    ports:
+    - protocol: TCP
+      port: 5432  # Порт PostgreSQL
+  - to:  # КРИТИЧНО: Разрешить разрешение DNS!
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+    ports:
+    - protocol: UDP
+      port: 53  # Порт DNS
+```
+
+**Что делает:**
+- Применяется к Pod'ам с лейблом `app=backend`
+- Разрешает исходящий (egress) трафик к:
+  1. Pod'ам базы данных на порту 5432
+  2. DNS-сервису в namespace kube-system на порту 53
+- Всё остальное блокирует
+
+### Почему DNS критически важен
+
+Без правила для DNS:
+```bash
+kubectl exec backend -n k8squest -- nslookup database
+# Timeout! Имя не разрешается
+```
+
+С правилом для DNS:
+```bash
+kubectl exec backend -n k8squest -- nslookup database
+# Успех! Возвращает IP-адрес
+```
+
+## Применение исправления
+
+```bash
+# Удалить политику deny-all
+kubectl delete networkpolicy deny-all -n k8squest
+
+# Применить новые политики
+kubectl apply -f solution.yaml
+
+# Подождать несколько секунд, пока политики распространятся
+sleep 5
+
+# Проверить подключение
+kubectl logs backend -n k8squest
+
+# Теперь должны быть успешные подключения!
+```
+
+## Проверка
+
+```bash
+# Убедиться, что политики созданы
+kubectl get networkpolicy -n k8squest
+
+# Описать политику для базы данных
+kubectl describe networkpolicy allow-database-ingress -n k8squest
+
+# Описать политику для backend
+kubectl describe networkpolicy allow-backend-egress -n k8squest
+
+# Тест от backend к базе данных
+kubectl exec backend -n k8squest -- nc -vz database 5432
+# Должно вывести: database (10.x.x.x:5432) open
+```
+
+## Схема сетевого потока
+
+```
+Backend Pod                База данных
+(app=backend)             (app=database)
+     |                         |
+     |--[DNS lookup]---------->|
+     |  (port 53 UDP)          |
+     |  kube-system/dns        |
+     |                         |
+     |--[Connect]------------->|
+     |  (port 5432 TCP)        |
+     |  РАЗРЕШЕНО              |
+     |  (egress + ingress      |
+     |   политики разрешают)   |
+     |                         |
+```
+
+## Достигнутая безопасность
+
+- База данных принимает подключения только от backend
+- Backend может подключаться только к базе данных и DNS
+- Остальной трафик заблокирован
+- Принцип минимальных привилегий
+
+## Применённые лучшие практики
+
+1. **Конкретные podSelector'ы** — Нацеленность на точные Pod'ы
+2. **Конкретные порты** — Только необходимые порты
+3. **Egress для DNS** — Всегда разрешать разрешение имён
+4. **Разделённые политики** — Ingress и egress по отдельности
+5. **Понятные имена** — Сразу видно, что делает политика
+
+---
+
+**Запусти скрипт валидации** для проверки!
+
+```bash
+./validate.sh
+```

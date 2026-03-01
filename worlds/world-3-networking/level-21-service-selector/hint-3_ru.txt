@@ -1,0 +1,32 @@
+Подсказка — Решение:
+
+Исправьте selector Service:
+
+```bash
+kubectl delete svc backend-service -n k8squest
+kubectl apply -f solution.yaml -n k8squest
+```
+
+Или отредактируйте напрямую:
+```bash
+kubectl edit svc backend-service -n k8squest
+```
+
+Измените selector с:
+```yaml
+selector:
+  app: backend-app  # Неверно
+  tier: api
+```
+
+На:
+```yaml
+selector:
+  app: backend  # Верно — совпадает с меткой Pod'а
+  tier: api
+```
+
+Затем убедитесь, что endpoint'ы появились:
+```bash
+kubectl get endpoints backend-service -n k8squest
+```

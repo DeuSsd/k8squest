@@ -1,0 +1,8 @@
+Подсказка-наблюдение:
+
+Проверь статус Pod: `kubectl get pod app-with-logging -n k8squest`
+
+Посмотри на колонку READY. Ты должен увидеть что-то вроде "1/2" — это значит, только 1 из 2 container готов.
+
+Выполни `kubectl describe pod app-with-logging -n k8squest` и посмотри на статусы container.
+Какой container падает?

@@ -1,0 +1,17 @@
+Подсказка-наблюдение:
+
+Проверьте Deployment:
+`kubectl get deployments -n k8squest`
+
+Вы должны видеть app-blue и app-green, оба с репликами 3/3.
+
+Проверьте Service:
+`kubectl get service app-service -n k8squest -o yaml | grep -A 5 selector`
+
+На какую версию он указывает?
+
+Проверьте endpoints:
+`kubectl get endpoints app-service -n k8squest`
+
+Попробуйте обратиться к Service и посмотрите, какая версия отвечает:
+`kubectl run -it --rm test --image=busybox --restart=Never -n k8squest -- wget -q -O- app-service`

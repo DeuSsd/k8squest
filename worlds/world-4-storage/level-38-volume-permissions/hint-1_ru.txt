@@ -1,0 +1,32 @@
+ПОДСКАЗКА 1: Наблюдаем за ошибкой доступа
+
+Давай изучим ошибку "Permission denied":
+
+1. Проверь статус pod:
+   kubectl get pod writer-app -n k8squest
+   kubectl logs writer-app -n k8squest
+
+   Какое сообщение об ошибке ты видишь?
+
+2. Проверь security context pod:
+   kubectl get pod writer-app -n k8squest -o yaml | grep -A 5 securityContext
+
+   От имени какого пользователя/группы запускается контейнер?
+
+3. Проверь монтирование volume:
+   kubectl exec writer-app -n k8squest -- ls -la /data 2>/dev/null || echo "Pod не запущен"
+
+   Если pod запускается ненадолго, проверь права доступа к volume
+
+4. Проверь fsGroup:
+   kubectl get pod writer-app -n k8squest -o jsonpath='{.spec.securityContext.fsGroup}'
+
+   Настроен ли fsGroup?
+
+Ключевое наблюдение:
+Контейнер запускается от пользователя 1000, а volume принадлежит root (пользователь 0)!
+
+Вопросы для размышления:
+- Что такое fsGroup?
+- Как работают права доступа к volume в Kubernetes?
+- В чём разница между runAsUser и fsGroup?

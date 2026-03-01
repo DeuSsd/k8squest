@@ -26,3 +26,15 @@ learning_objectives:
   - Configure preemption for critical workloads
   - Balance resource allocation by priority
   - Debug priority-based scheduling
+
+name_ru: "PriorityClass: Вытеснение"
+description_ru: |
+  Критические production-Pod'ы не могут запланироваться! Ресурсы узлов заняты.
+
+  Pod'ы разработки с низким приоритетом потребляют все ресурсы.
+  Критические API-Pod'ы должны вытеснить их для обеспечения доступности сервиса.
+
+  Ошибка: "0/3 nodes are available: 3 Insufficient cpu"
+
+  Твоя задача: Создать PriorityClass и назначить его критическим Pod'ам для вытеснения.
+objective_ru: "Исправь сломанные ресурсы и добейся прохождения валидации"

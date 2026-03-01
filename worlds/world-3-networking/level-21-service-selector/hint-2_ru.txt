@@ -1,0 +1,11 @@
+Подсказка — Направление:
+
+Проблема в selector Service!
+
+Service ищет Pod'ы с меткой `app: backend-app`, но у Pod'а стоит `app: backend`.
+
+Вам нужно либо:
+1. Изменить selector Service, чтобы он совпадал с метками Pod'а, либо
+2. Изменить метки Pod'а, чтобы они совпадали с selector Service
+
+Вариант 1 проще — просто отредактируйте Service!

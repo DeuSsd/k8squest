@@ -1,0 +1,44 @@
+ПОДСКАЗКА 2: Понимаем StorageClass
+
+Проблема в том, что PVC ссылается на несуществующий StorageClass!
+
+StorageClass: объяснение
+
+StorageClass определяет, КАК подготавливается хранилище:
+- Какой backend использовать (EBS, NFS и т.д.)
+- Какие параметры (тип диска, IOPS и т.д.)
+- Стандартная reclaim policy
+
+Текущая ситуация (сломано):
+```yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+spec:
+  storageClassName: premium-ssd  # Не существует!
+```
+
+Результат: PVC зависает в Pending, ожидая хранилища, которое никогда не придёт
+
+Варианты решения:
+
+Вариант 1: Использовать существующий StorageClass
+```yaml
+storageClassName: standard  # Используй то, что доступно
+```
+
+Вариант 2: Создать недостающий StorageClass (продвинутый)
+```yaml
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: premium-ssd
+provisioner: <соответствующий provisioner>
+```
+
+Найди доступные StorageClasses:
+```bash
+kubectl get sc
+# Ищи маркер (default) или любые доступные классы
+```
+
+Что нужно сделать: измени PVC, чтобы использовать существующий StorageClass (обычно "standard")

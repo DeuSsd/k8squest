@@ -1,0 +1,101 @@
+ПОДСКАЗКА 2: Как работает привязка PV и PVC
+
+Проблема в том, что PersistentVolume не соответствует требованиям PersistentVolumeClaim!
+
+Как работает binding PV/PVC:
+
+PersistentVolumeClaim (PVC):
+- Запрос на хранилище от pod
+- Задаёт: размер, storage class, access mode
+- Статус: Pending -> Bound
+- Как заказ конкретной пиццы
+
+PersistentVolume (PV):
+- Реальное хранилище, выделенное в кластере
+- Предоставляет: ёмкость, storage class, access mode
+- Статус: Available -> Bound -> Released
+- Как доставленная пицца
+
+Процесс binding:
+1. PVC запрашивает хранилище с конкретными требованиями
+2. Kubernetes ищет доступный PV, соответствующий ВСЕМ требованиям:
+   - Ёмкость (PV >= запроса PVC)
+   - Имя StorageClass точно совпадает
+   - Совместимый access mode
+3. При совпадении: PVC привязывается к PV (оба становятся "Bound")
+4. Если совпадения нет: PVC остаётся в "Pending" навсегда
+
+Текущая ситуация:
+
+Проверь требования PVC:
+```bash
+kubectl get pvc app-storage-claim -n k8squest -o yaml
+```
+
+Ищи:
+```yaml
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: fast      # <- PVC нужен класс "fast"
+  resources:
+    requests:
+      storage: 5Gi            # <- PVC нужно 5Gi
+```
+
+Проверь спецификации PV:
+```bash
+kubectl get pv app-storage -o yaml
+```
+
+Ищи:
+```yaml
+spec:
+  capacity:
+    storage: 1Gi              # <- У PV только 1Gi!
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard  # <- У PV класс "standard"!
+```
+
+Обнаруженные несоответствия:
+1. Ёмкость: PVC нужно 5Gi, у PV только 1Gi (слишком мало!)
+2. StorageClass: PVC хочет "fast", у PV "standard" (не совпадает!)
+
+Решение:
+Нужно обновить PV, чтобы он соответствовал требованиям PVC:
+
+```yaml
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: app-storage
+spec:
+  capacity:
+    storage: 5Gi             # Соответствует запросу PVC
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: fast     # Соответствует storage class PVC
+  # ... остальная конфигурация
+```
+
+Контрольный список для binding:
+
+Для привязки PVC к PV должны совпадать ВСЕ условия:
+- [ ] Ёмкость: ёмкость PV >= запроса PVC
+- [ ] StorageClass: класс PV == класс PVC (точное совпадение)
+- [ ] Access mode: PV поддерживает хотя бы один из режимов PVC
+- [ ] Статус PV: Available (не занят другим PVC)
+
+Что нужно сделать:
+1. Удалить существующий PV (или обновить, если возможно)
+2. Создать новый PV с соответствующими спецификациями
+3. Убедиться, что PVC привязался автоматически
+4. Проверить, что pod успешно запустился
+
+Access modes:
+- ReadWriteOnce (RWO): один pod может читать/писать
+- ReadOnlyMany (ROX): многие pods могут читать
+- ReadWriteMany (RWX): многие pods могут читать/писать
+
+Исправь PV, чтобы он соответствовал требованиям PVC!

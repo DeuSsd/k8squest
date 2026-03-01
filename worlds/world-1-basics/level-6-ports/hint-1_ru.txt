@@ -1,0 +1,9 @@
+Подсказка-наблюдение:
+
+Проверь, на каком порту слушает container:
+`kubectl get pod web-server -n k8squest -o yaml | grep containerPort`
+
+Затем проверь, на какой порт перенаправляет Service:
+`kubectl get service web-service -n k8squest -o yaml | grep targetPort`
+
+Совпадают ли они?

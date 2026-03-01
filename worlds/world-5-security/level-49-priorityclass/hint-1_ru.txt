@@ -1,0 +1,26 @@
+# Подсказки: PriorityClass
+
+## Проблема
+Критические Pod'ы не могут вытеснить dev-Pod'ы — все имеют одинаковый приоритет.
+
+## Решение
+1. Создать PriorityClass с разными значениями
+2. Назначить высокий приоритет критическим Pod'ам
+3. Планировщик вытеснит Pod'ы с более низким приоритетом при необходимости
+
+```yaml
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: high-priority
+value: 1000  # Чем выше — тем важнее
+preemptionPolicy: PreemptLowerPriority
+```
+
+Назначить Pod'у:
+```yaml
+spec:
+  priorityClassName: high-priority
+```
+
+Запусти `./validate.sh` для проверки!

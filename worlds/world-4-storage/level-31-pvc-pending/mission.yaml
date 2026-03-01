@@ -33,3 +33,11 @@ success_criteria:
   - Pod successfully starts and mounts the volume
 
 hints_available: 3
+
+name_ru: "PVC завис в ожидании"
+description_ru: |
+  Pod приложения завис в состоянии ContainerCreating, потому что его PersistentVolumeClaim
+  находится в статусе Pending. Pod нуждается в persistent storage для сохранения файлов базы данных,
+  но хранилище не выделяется. Нужно разобраться, почему PVC не может привязаться к
+  PersistentVolume, и исправить конфигурацию storage.
+objective_ru: "Исправь сломанные ресурсы и пройди валидацию"

@@ -1,0 +1,46 @@
+# Подсказка 2: Taints и Tolerations
+
+## Что такое Taint'ы?
+
+Taint'ы отталкивают Pod'ы от узлов (если только Pod'ы не допускают этот taint).
+
+```bash
+kubectl taint nodes <узел> key=value:Effect
+```
+
+## Эффекты Taint'ов
+
+- **NoSchedule**: Не планировать новые Pod'ы
+- **PreferNoSchedule**: Стараться не планировать (мягко)
+- **NoExecute**: Не планировать + выселять существующие Pod'ы
+
+## Что такое Tolerations?
+
+Tolerations позволяют Pod'ам планироваться на узлах с taint'ами.
+
+```yaml
+tolerations:
+- key: "dedicated"
+  operator: "Equal"
+  value: "gpu"
+  effect: "NoSchedule"
+```
+
+## Твоя ситуация
+
+**Taint узла:**
+```
+dedicated=gpu:NoSchedule
+```
+
+**Pod нуждается в:**
+```yaml
+tolerations:
+- key: "dedicated"  # Совпадение по ключу
+  value: "gpu"  # Совпадение по значению
+  effect: "NoSchedule"  # Совпадение по эффекту
+  operator: "Equal"  # Точное совпадение
+```
+
+---
+**Следующая подсказка** показывает полное решение.

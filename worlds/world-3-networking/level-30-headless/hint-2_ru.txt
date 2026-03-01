@@ -1,0 +1,139 @@
+Подсказка — Направление:
+
+Проблема в том, что StatefulSet'у нужен HEADLESS Service!
+
+Что такое headless service?
+
+**Обычный ClusterIP Service:**
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-cluster
+spec:
+  clusterIP: 10.96.100.50  # Назначенный виртуальный IP
+  selector:
+    app: web-cluster
+  ports:
+  - port: 80
+```
+
+Поведение DNS:
+- web-cluster.namespace.svc.cluster.local → 10.96.100.50 → случайный Pod
+- ❌ Нельзя обратиться к конкретным Pod'ам по имени
+
+**Headless Service:**
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-cluster
+spec:
+  clusterIP: None  # ✅ Нет виртуального IP (headless)
+  selector:
+    app: web-cluster
+  ports:
+  - port: 80
+```
+
+Поведение DNS:
+- web-0.web-cluster.namespace.svc.cluster.local → IP Pod'а web-0
+- web-1.web-cluster.namespace.svc.cluster.local → IP Pod'а web-1
+- web-2.web-cluster.namespace.svc.cluster.local → IP Pod'а web-2
+- ✅ Каждый Pod получает стабильное DNS-имя!
+
+Отличие:
+
+Обычный Service (ClusterIP):
+┌─────────────────────────────────────────────┐
+│ Service: web-cluster                        │
+│ ClusterIP: 10.96.100.50                     │
+│                                             │
+│ DNS: web-cluster.ns.svc.cluster.local      │
+│      ↓                                      │
+│      Балансировка (случайный Pod)           │
+│      ↓                                      │
+│   ┌──────┬──────┬──────┐                   │
+│   │web-0 │web-1 │web-2 │                   │
+│   └──────┴──────┴──────┘                   │
+│                                             │
+│ ❌ Нет per-pod DNS-имён!                    │
+└─────────────────────────────────────────────┘
+
+Headless Service (clusterIP: None):
+┌─────────────────────────────────────────────┐
+│ Service: web-cluster                        │
+│ ClusterIP: None (headless)                  │
+│                                             │
+│ DNS для каждого Pod'а:                      │
+│ • web-0.web-cluster.ns.svc.cluster.local   │
+│   → 10.244.1.5 (Pod web-0)                 │
+│ • web-1.web-cluster.ns.svc.cluster.local   │
+│   → 10.244.1.6 (Pod web-1)                 │
+│ • web-2.web-cluster.ns.svc.cluster.local   │
+│   → 10.244.1.7 (Pod web-2)                 │
+│                                             │
+│ ✅ Стабильные per-pod DNS-имена!            │
+└─────────────────────────────────────────────┘
+
+Почему StatefulSet'у нужен headless service:
+
+StatefulSet предназначен для stateful приложений, которым нужны:
+1. **Стабильные имена Pod'ов** (web-0, web-1, web-2) ✅
+2. **Стабильные DNS-имена** (web-0.service-name) ← Нужен headless service!
+3. **Стабильное хранилище** (PersistentVolumeClaims)
+4. **Упорядоченный деплой** (0 → 1 → 2)
+
+Случаи использования:
+- Базы данных (MySQL master-slave, MongoDB replica sets)
+- Очереди сообщений (Kafka brokers, RabbitMQ cluster)
+- Распределённые системы (etcd cluster, Zookeeper ensemble)
+- Любое приложение, где Pod'ы должны находить друг друга по имени
+
+Как исправить:
+
+Измените spec Service с:
+```yaml
+spec:
+  clusterIP: 10.96.100.50  # ❌ Обычный Service
+```
+
+На:
+```yaml
+spec:
+  clusterIP: None  # ✅ Headless Service
+```
+
+Сравнение:
+
+Функция               | Обычный Service | Headless Service
+----------------------|-----------------|------------------
+Значение ClusterIP    | IP-адрес        | None
+Виртуальный IP        | ✅ Да           | ❌ Нет
+Балансировка          | ✅ Да           | ❌ Нет
+DNS Service'а         | ✅ Да           | ✅ Да (возвращает IP Pod'ов)
+Per-pod DNS           | ❌ Нет          | ✅ Да
+Использование с StatefulSet | ❌ Ограниченно | ✅ Идеально
+Использование с Deployment  | ✅ Идеально    | ⚠️ Нестандартно
+
+Когда использовать каждый:
+
+**Обычный ClusterIP Service:**
+- Stateless приложения (Deployment'ы)
+- Когда нужна балансировка нагрузки
+- Когда не важно, какой Pod обрабатывает запрос
+- Пример: веб-серверы, API, микросервисы
+
+**Headless Service:**
+- Stateful приложения (StatefulSet'ы)
+- Когда нужно обращаться к конкретным Pod'ам
+- Кластеры баз данных, очереди сообщений
+- Пример: репликация MySQL, брокеры Kafka
+
+Что делать:
+1. Отредактируйте YAML Service
+2. Измените clusterIP с IP-адреса на «None»
+3. Примените изменения
+4. Проверьте DNS-разрешение для каждого Pod'а
+
+Попробуйте это изменение и протестируйте DNS-разрешение!

@@ -1,0 +1,33 @@
+ПОДСКАЗКА 1: Наблюдаем за проблемой
+
+Проверим текущую конфигурацию:
+
+1. Проверь статус pod:
+   kubectl get pods -n k8squest -l app=web
+
+   Скорее всего, ты увидишь, что все 3 pod работают (потому что Kind — однонодовый).
+   Но правильна ли эта конфигурация для production?
+
+2. Проверь access mode PVC:
+   kubectl get pvc shared-pvc -n k8squest -o yaml | grep -A2 accessModes
+
+   Какой access mode? ReadWriteOnce или ReadWriteMany?
+
+3. Проверь access mode PV:
+   kubectl get pv shared-storage -o yaml | grep -A2 accessModes
+
+   Соответствует ли он тому, что нужно для нескольких pod?
+
+4. Запусти валидацию, чтобы проверить корректность конфигурации:
+   ./validate.sh
+
+   Валидация проверяет ПРАВИЛЬНОСТЬ конфигурации, а не просто работают ли pod!
+
+Ключевое наблюдение:
+В Kind (однонодовый) ReadWriteOnce работает, потому что все pod на одном узле.
+Но в production multi-node кластере pod на разных узлах не смогут монтировать RWO volume!
+
+Вопросы для размышления:
+- Что такое ReadWriteOnce? (Подсказка: один УЗЕЛ, а не один pod)
+- Что такое ReadWriteMany?
+- Какой режим нужен для общего хранилища на разных узлах?

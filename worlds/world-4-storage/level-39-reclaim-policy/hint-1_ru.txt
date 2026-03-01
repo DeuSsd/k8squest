@@ -1,0 +1,32 @@
+ПОДСКАЗКА 1: Понимаем проблему reclaim policy
+
+Давай разберёмся с проблемой reclaim policy:
+
+1. Проверь PersistentVolume:
+   kubectl get pv
+   kubectl describe pv important-data
+
+   Какая RECLAIM POLICY указана?
+
+2. Проверь PVC:
+   kubectl get pvc data-claim -n k8squest
+
+   Привязан ли он к PV?
+
+3. Посмотри, что происходит с разными политиками:
+   kubectl get pv important-data -o jsonpath='{.spec.persistentVolumeReclaimPolicy}'
+
+   Это "Delete" или "Retain"?
+
+4. Понимаем риски:
+   - Политика Delete: PV и данные удаляются при удалении PVC
+   - Политика Retain: PV освобождается, но данные сохраняются (ручная очистка)
+
+Ключевое наблюдение:
+У PV политика "Delete" — это означает, что при удалении PVC ВСЕ ДАННЫЕ БУДУТ УНИЧТОЖЕНЫ!
+
+Вопросы для размышления:
+- Что происходит с данными при политике "Delete"?
+- Что происходит при политике "Retain"?
+- Какая из них безопаснее для production-данных?
+- Как изменить reclaim policy?

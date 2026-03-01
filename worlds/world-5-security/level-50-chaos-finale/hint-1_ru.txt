@@ -1,0 +1,53 @@
+# Подсказки для ХАОС-ФИНАЛА
+
+## Испытание
+Исправь ВСЕ 9 концепций World 5 одновременно!
+
+## Чеклист
+
+### 1. RBAC
+- Создай ServiceAccount
+- Создай Role (pods: get, list)
+- Создай RoleBinding
+
+### 2. SecurityContext
+- runAsNonRoot: true
+- runAsUser: 1000 (ненулевое)
+- allowPrivilegeEscalation: false
+- capabilities.drop: [ALL]
+- seccompProfile: RuntimeDefault
+
+### 3. ResourceQuota
+- Увеличь квоту ИЛИ уменьши запросы Pod'а
+- Убедись: суммарные запросы < квота
+
+### 4. NetworkPolicy
+- Удали deny-all
+- Создай разрешающую политику с ingress/egress
+- НЕ ЗАБУДЬ DNS!
+
+### 5. Node Affinity (если применимо)
+- Добавь nodeAffinity с совпадением с лейблами узлов
+
+### 6. Taints и Tolerations
+- Добавь tolerations, совпадающие с taint'ами узлов
+
+### 7. PodDisruptionBudget
+- Установи minAvailable ≤ replicas
+- Или используй maxUnavailable
+
+### 8. Pod Security Standards
+- Должен соответствовать стандарту "restricted"
+- Все требования SecurityContext
+
+### 9. PriorityClass
+- Создай PriorityClass
+- Назначь через priorityClassName
+
+## Стратегия
+1. Используй solution.yaml как шаблон
+2. Применяй по секциям
+3. Отлаживай ошибки по одной
+4. Запускай ./validate.sh для проверки прогресса
+
+**У тебя всё получится! Все концепции изучены на уровнях 41-49!**

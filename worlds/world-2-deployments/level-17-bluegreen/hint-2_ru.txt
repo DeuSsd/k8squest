@@ -1,0 +1,20 @@
+Подсказка-направление:
+
+У вас работают два Deployment:
+- app-blue (старая версия)
+- app-green (новая версия)
+
+Selector Service:
+```yaml
+selector:
+  app: myapp
+  version: blue  # Проблема!
+```
+
+Это означает, что Service направляет трафик только к Pod с ОБОИМИ метками:
+- app=myapp ✅
+- version=blue ✅ (соответствует Pod app-blue)
+
+Pod app-green имеют version=green, поэтому они не соответствуют!
+
+Пользователи по-прежнему видят СТАРУЮ (blue) версию.

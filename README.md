@@ -3,6 +3,7 @@
 [![Platform Support](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-blue)]()
 [![Shell](https://img.shields.io/badge/shell-bash-green)]()
 [![Kubernetes](https://img.shields.io/badge/kubernetes-learning-326CE5)]()
+[![Language](https://img.shields.io/badge/language-EN%20%7C%20RU-orange)]()
 
 Learn Kubernetes by fixing it.
 
@@ -23,6 +24,7 @@ No cloud. No AWS. No costs.
 - 🎮 **Multi-Terminal Workflow** - Learn real-world debugging patterns
 - 💾 **Auto-Save Progress** - Never lose your achievements
 - 🔄 **Reset Levels** - Get stuck? Clean slate anytime
+- 🌐 **Russian Language Support** - Full UI and content localization (EN/RU)
 
 ## 🛡️ Safety First
 

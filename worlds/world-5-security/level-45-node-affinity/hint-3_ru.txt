@@ -1,0 +1,113 @@
+# Подсказка 3: Полное решение
+
+## Шаг 1: Пометь узел
+
+```bash
+# Пометить узел control-plane для GPU-нагрузок
+kubectl label nodes kind-control-plane accelerator=gpu
+
+# Убедиться, что лейбл добавлен
+kubectl get nodes --show-labels | grep accelerator
+```
+
+## Шаг 2: Исправь nodeAffinity Pod'а
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gpu-workload
+  namespace: k8squest
+spec:
+  containers:
+  - name: ml-training
+    image: nginx:latest
+    command: ['sh', '-c', 'echo "GPU workload running"; sleep 3600']
+  affinity:
+    nodeAffinity:
+      # Обязательно: должно совпадать
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: accelerator  # Совпадает с лейблом, который мы добавили
+            operator: In
+            values:
+            - gpu  # Совпадает со значением лейбла
+      # Предпочтительно: было бы хорошо
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        preference:
+          matchExpressions:
+          - key: kubernetes.io/hostname
+            operator: In
+            values:
+            - kind-control-plane
+```
+
+## Шаг 3: Применить и проверить
+
+```bash
+# Применить исправленную конфигурацию
+kubectl apply -f solution.yaml
+
+# Следить за статусом Pod'а
+kubectl get pod gpu-workload -n k8squest --watch
+
+# Должен перейти: Pending → Running
+
+# Убедиться, что Pod на правильном узле
+kubectl get pod gpu-workload -n k8squest -o wide
+```
+
+## Полные команды
+
+```bash
+# 1. Пометить узел
+kubectl label nodes kind-control-plane accelerator=gpu
+
+# 2. Применить решение
+kubectl apply -f solution.yaml
+
+# 3. Проверить
+kubectl get pod gpu-workload -n k8squest
+kubectl describe pod gpu-workload -n k8squest | grep "Node:"
+
+# 4. Запустить валидацию
+./validate.sh
+```
+
+## Required vs Preferred
+
+### Required (Обязательно)
+```yaml
+requiredDuringSchedulingIgnoredDuringExecution:
+  nodeSelectorTerms:
+  - matchExpressions:
+    - key: accelerator
+      operator: In
+      values: [gpu]
+```
+- Pod не будет запланирован, если нет совпадения
+- Жёсткое требование
+
+### Preferred (Предпочтительно)
+```yaml
+preferredDuringSchedulingIgnoredDuringExecution:
+- weight: 100  # Чем выше вес — тем сильнее предпочтение
+  preference:
+    matchExpressions:
+    - key: disk-type
+      operator: In
+      values: [ssd]
+```
+- Pod будет запланирован, даже если нет совпадения
+- Мягкое предпочтение
+- Weight: 1-100 (чем выше, тем предпочтительнее)
+
+---
+
+**Запусти валидацию** для подтверждения!
+
+```bash
+./validate.sh
+```

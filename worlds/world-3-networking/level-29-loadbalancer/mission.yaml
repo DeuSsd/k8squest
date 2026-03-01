@@ -2,6 +2,9 @@ id: 29
 title: "LoadBalancer Stuck Pending"
 objective: "Fix the broken resources and make the validation pass"
 name: "LoadBalancer Stuck Pending"
+name_ru: "LoadBalancer завис в статусе Pending"
+description_ru: "Service типа LoadBalancer завис в статусе Pending: в локальном кластере нет облачного провайдера для создания внешнего балансировщика нагрузки"
+objective_ru: "Исправить конфигурацию Service, выбрав подходящий тип для локальной разработки"
 difficulty: intermediate
 xp: 250
 xp_reward: 250
